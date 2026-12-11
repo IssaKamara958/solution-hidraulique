@@ -95,7 +95,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({ onOpenCalcul
         </div>
 
         {/* Filter buttons (Interactive buttons permitted per frontend constitution) */}
-        <div className="flex flex-wrap items-center gap-2 mb-10 p-1.5 bg-slate-100 rounded-xl max-w-fit">
+        <div className="flex items-center gap-1.5 sm:gap-2 mb-10 p-1.5 bg-slate-100 rounded-xl max-w-full overflow-x-auto sm:w-fit">
           <button
             onClick={() => setActiveCategory('all')}
             className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
@@ -171,7 +171,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({ onOpenCalcul
                   </p>
 
                   {/* Technical Specifications Strip */}
-                  <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
                     <div>
                       <div className="text-[11px] text-slate-500">Profondeur</div>
                       <div className="font-mono font-semibold text-slate-900">{project.depth}</div>

@@ -120,11 +120,11 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+      <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden my-2 sm:my-8 max-h-[94dvh] flex flex-col">
         
         {/* Header */}
-        <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div className="p-4 sm:p-6 bg-slate-900 text-white flex items-center justify-between gap-3 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center border border-teal-500/30">
               <Calculator className="w-5 h-5" />
@@ -200,16 +200,16 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
             </div>
           </div>
         ) : (
-          <div className="p-6">
+          <div className="p-4 sm:p-6 overflow-y-auto">
             
             {/* Step Indicators */}
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 text-xs font-medium text-slate-500">
-              <span className={step >= 1 ? 'text-teal-600 font-bold' : ''}>1. Localisation</span>
-              <span>·</span>
-              <span className={step >= 2 ? 'text-teal-600 font-bold' : ''}>2. Profondeur</span>
-              <span>·</span>
+            <div className="grid grid-cols-4 gap-1 text-center sm:flex sm:items-center sm:justify-between mb-6 pb-4 border-b border-slate-100 text-[11px] sm:text-xs font-medium text-slate-500">
+              <span className={step >= 1 ? 'text-teal-600 font-bold' : ''}>1. Zone</span>
+              <span className="hidden sm:inline" aria-hidden="true">·</span>
+              <span className={step >= 2 ? 'text-teal-600 font-bold' : ''}>2. Forage</span>
+              <span className="hidden sm:inline" aria-hidden="true">·</span>
               <span className={step >= 3 ? 'text-teal-600 font-bold' : ''}>3. Équipement</span>
-              <span>·</span>
+              <span className="hidden sm:inline" aria-hidden="true">·</span>
               <span className={step >= 4 ? 'text-teal-600 font-bold' : ''}>4. Validation</span>
             </div>
 
@@ -253,7 +253,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                     Usage principal de l'eau
                   </label>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {[
                       { key: 'agriculture', label: 'Maraîchage & Agriculture' },
                       { key: 'domestic', label: 'Résidentiel & Villa' },
@@ -310,7 +310,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                     Diamètre du tubage PVC alimentaire
                   </label>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <button
                       type="button"
                       onClick={() => setCasingDiameter('125')}
@@ -348,7 +348,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                     Source d'énergie du pompage
                   </label>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <button
                       type="button"
                       onClick={() => setEnergySource('solar')}

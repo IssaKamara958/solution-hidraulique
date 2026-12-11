@@ -180,7 +180,7 @@ export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({ onPartner
       {/* Partner Application Modal */}
       {showApplyModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-xl w-full border border-slate-200 p-6 sm:p-8">
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-xl w-full border border-slate-200 p-5 sm:p-8 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
@@ -230,7 +230,7 @@ export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({ onPartner
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                       Catégorie d'activité *
@@ -266,7 +266,7 @@ export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({ onPartner
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                       Personne de contact / Responsable *

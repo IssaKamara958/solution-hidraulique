@@ -162,7 +162,7 @@ export const PartnersAdminView: React.FC<PartnersAdminViewProps> = ({
         {filteredPartners.map((partner) => (
           <div key={partner.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100">
                   {getCategoryLabel(partner.category)}
                 </span>
@@ -185,7 +185,7 @@ export const PartnersAdminView: React.FC<PartnersAdminViewProps> = ({
               
               <div className="space-y-1 text-xs text-slate-600 mb-4">
                 <div className="font-semibold text-slate-800">Contact : {partner.contactPerson}</div>
-                <div className="flex items-center gap-3 text-slate-500 font-mono">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500 font-mono break-all">
                   <span>{partner.phone}</span>
                   <span>·</span>
                   <span>{partner.email}</span>
@@ -242,7 +242,7 @@ export const PartnersAdminView: React.FC<PartnersAdminViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Catégorie *
@@ -275,7 +275,7 @@ export const PartnersAdminView: React.FC<PartnersAdminViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Personne de Contact *

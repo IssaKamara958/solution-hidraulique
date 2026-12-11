@@ -139,7 +139,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
             onClick={() => setShowAddExpenseModal(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-xs"
@@ -195,10 +195,10 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 text-xs max-w-fit">
+      <div className="flex items-center gap-1.5 sm:gap-2 bg-white p-1.5 rounded-xl border border-slate-200 text-xs max-w-full overflow-x-auto sm:w-fit">
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'all' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600'
           }`}
         >
@@ -206,7 +206,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('payments')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'payments' ? 'bg-teal-600 text-white font-semibold' : 'text-slate-600'
           }`}
         >
@@ -214,7 +214,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('expenses')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === 'expenses' ? 'bg-red-600 text-white font-semibold' : 'text-slate-600'
           }`}
         >
@@ -316,7 +316,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Montant (FCFA) *
@@ -349,7 +349,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Chantier Lié
@@ -445,7 +445,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Montant Encaissé (FCFA) *

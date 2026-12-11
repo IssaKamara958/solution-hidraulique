@@ -6,6 +6,7 @@
 import React from 'react';
 import { CompanySettings } from '../../types';
 import { Phone, Mail, MapPin, Shield } from 'lucide-react';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 interface FooterProps {
   settings: CompanySettings;
@@ -21,8 +22,8 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenQuoteModal,
 }) => {
   return (
-    <footer className="bg-slate-950 text-slate-400 text-xs border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+    <footer className="bg-slate-950 text-slate-400 text-xs border-t border-slate-800 no-print">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 sm:py-16">
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
           
@@ -38,6 +39,9 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="space-y-1 text-[11px] text-slate-500 font-mono">
               <div>RCCM : {settings.rccm}</div>
               <div>NINEA : {settings.ninea}</div>
+            </div>
+            <div className="pt-1">
+              <PWAInstallButton variant="dark" className="w-full sm:w-auto" />
             </div>
           </div>
 

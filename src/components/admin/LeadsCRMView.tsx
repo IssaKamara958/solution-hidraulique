@@ -155,12 +155,12 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
         </div>
 
         {/* Filter buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex items-center gap-1.5 text-xs overflow-x-auto max-w-full pb-0.5 sm:pb-0 sm:flex-wrap">
           {['all', 'new', 'contacted', 'quoted', 'converted', 'lost'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer capitalize ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer capitalize whitespace-nowrap shrink-0 ${
                 statusFilter === st
                   ? 'bg-slate-900 text-white font-semibold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -282,7 +282,7 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
       {/* Add Lead Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 p-6 my-8">
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 p-5 sm:p-6 my-4 sm:my-8 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <h3 className="text-base font-bold text-slate-900">Nouveau Prospect CRM</h3>
               <button onClick={() => setShowAddModal(false)} className="text-slate-400 cursor-pointer">
@@ -305,7 +305,7 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Téléphone *
@@ -334,7 +334,7 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Région *
@@ -368,7 +368,7 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Profondeur (m)

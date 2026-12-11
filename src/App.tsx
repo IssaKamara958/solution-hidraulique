@@ -67,6 +67,7 @@ import { PartnersAdminView } from './components/admin/PartnersAdminView';
 import { DocumentsVaultView } from './components/admin/DocumentsVaultView';
 import { AuditLogView } from './components/admin/AuditLogView';
 import { SettingsView } from './components/admin/SettingsView';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 
 export default function App() {
   // Navigation State
@@ -245,7 +246,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-dvh flex flex-col bg-white">
       
       {currentView === 'public' ? (
         <>
@@ -439,6 +440,9 @@ export default function App() {
         onClose={() => setLegalModalType(null)}
         settings={settings}
       />
+
+      {/* Offline Connectivity Indicator (PWA) */}
+      <OfflineIndicator />
 
     </div>
   );

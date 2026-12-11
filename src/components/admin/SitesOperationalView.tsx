@@ -178,7 +178,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
               className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between hover:border-teal-500/50 transition-colors"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="font-mono font-bold text-xs text-teal-700 bg-teal-50 px-2 py-1 rounded-md border border-teal-100">
                     {site.code}
                   </span>
@@ -200,7 +200,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
                 <h3 className="text-base font-bold text-slate-900 mb-1">
                   {site.name}
                 </h3>
-                <div className="text-xs text-slate-500 flex items-center gap-2 mb-4">
+                <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
                   <MapPin className="w-3.5 h-3.5 text-slate-400" />
                   <span>{site.locality} ({site.region})</span>
                   <span>·</span>
@@ -390,7 +390,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Mètres forés aujourd'hui (m)
@@ -489,7 +489,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Client Associé *
@@ -524,7 +524,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Commune / Localité *
@@ -553,7 +553,7 @@ export const SitesOperationalView: React.FC<SitesOperationalViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Chef de Chantier Responsable

@@ -24,7 +24,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Trust kicker metadata without pills */}
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-3">
           <span>Ingénierie de l'eau</span>
           <span aria-hidden="true" className="text-slate-300">·</span>
           <span>Forages productifs</span>
@@ -86,7 +86,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
 
             {/* Unboxed regional credibility label */}
-            <div className="pt-2 flex items-center gap-4 text-xs text-slate-500">
+            <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
               <span>Bases opérationnelles : Dakar & Thiès</span>
               <span aria-hidden="true">·</span>
               <span>Conformité DGPRE & Normes OMS</span>
@@ -100,7 +100,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 src={IMAGES.heroDrilling}
                 alt="Chantier de forage rotary moderne en cours au Sénégal"
                 referrerPolicy="no-referrer"
-                className="w-full h-80 sm:h-96 lg:h-[420px] object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-60 sm:h-80 md:h-96 lg:h-[420px] object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent flex flex-col justify-end p-5">
                 <div className="text-white text-xs font-medium space-y-1">
@@ -122,12 +122,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
 
         {/* 4-column KPI strip below the hero split */}
-        <div className="mt-12 pt-8 border-t border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-6 text-left">
+        <div className="mt-10 sm:mt-12 pt-8 border-t border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-6 sm:gap-6 text-left">
           <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
+            <div className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
               15 à 120 m
             </div>
-            <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+            <div className="text-[11px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
               Profondeurs de nappe maîtrisées
             </div>
             <div className="text-xs text-slate-600">
@@ -136,10 +136,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
+            <div className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
               100% Solaire
             </div>
-            <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+            <div className="text-[11px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
               Pompage à zéro coût de carburant
             </div>
             <div className="text-xs text-slate-600">
@@ -148,10 +148,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
+            <div className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
               125 / 160 mm
             </div>
-            <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+            <div className="text-[11px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
               Diamètres normalisés
             </div>
             <div className="text-xs text-slate-600">
@@ -160,10 +160,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
+            <div className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
               48 à 72 h
             </div>
-            <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+            <div className="text-[11px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
               Délai moyen de foration
             </div>
             <div className="text-xs text-slate-600">
