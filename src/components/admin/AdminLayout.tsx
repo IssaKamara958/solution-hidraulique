@@ -23,6 +23,7 @@ import {
 import { UserProfile, UserRole, CompanySettings } from '../../types';
 import { isSupabaseConfigured } from '../../services/supabase';
 import { PWAInstallButton } from '../pwa/PWAInstallButton';
+import { IMAGES } from '../../assets/images';
 
 interface AdminLayoutProps {
   currentProfile: UserProfile;
@@ -88,6 +89,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </button>
 
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+                <img
+                  src={IMAGES.brandLogoMark}
+                  alt="Logo Adama Touré ERP"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
               <span className="text-sm sm:text-base font-bold text-white tracking-tight whitespace-nowrap truncate">
                 <span className="sm:hidden">AT</span>
                 <span className="hidden sm:inline">Adama Touré</span>{' '}
@@ -206,9 +215,17 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             >
               <div className="p-4 space-y-1">
                 <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-3">
-                  <span className="font-bold text-sm text-slate-900">
-                    Adama Touré <span className="text-teal-600">ERP</span>
-                  </span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img
+                      src={IMAGES.brandLogoMark}
+                      alt="Logo Adama Touré ERP"
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 object-contain shrink-0"
+                    />
+                    <span className="font-bold text-sm text-slate-900 truncate">
+                      Adama Touré <span className="text-teal-600">ERP</span>
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}

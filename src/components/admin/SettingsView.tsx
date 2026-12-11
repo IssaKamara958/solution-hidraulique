@@ -5,9 +5,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { CompanySettings } from '../../types';
-import { Settings, Save, CheckCircle2, Database, RefreshCw } from 'lucide-react';
+import { Save, CheckCircle2, Database, RefreshCw, Download } from 'lucide-react';
 import { isSupabaseConfigured, checkSupabaseConnection } from '../../services/supabase';
 import { addAuditLog } from '../../services/store';
+import { IMAGES } from '../../assets/images';
 
 interface SettingsViewProps {
   settings: CompanySettings;
@@ -83,6 +84,56 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <h2 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
             Identité Commerciale & Direction
           </h2>
+
+          {/* Brand Logo Preview & Export */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 p-2 flex items-center justify-center shadow-xs">
+                <img
+                  src={IMAGES.brandLogoFull}
+                  alt={`Logo complet ${formData.companyName}`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shadow-xs">
+                <img
+                  src={IMAGES.brandLogoMark}
+                  alt={`Emblème ${formData.companyName}`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
+                <div className="font-bold text-slate-900 text-xs">
+                  Logo officiel &amp; icône d&apos;application
+                </div>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Utilisé dans l&apos;en-tête, le pied de page, l&apos;espace ERP, les devis imprimables et les icônes installables (favicon / PWA).
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={IMAGES.brandLogoFull}
+                  download="logo-adama-toure-forage.png"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Logo complet (PNG)</span>
+                </a>
+                <a
+                  href={IMAGES.brandLogoMark}
+                  download="embleme-adama-toure-forage.png"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Emblème (PNG)</span>
+                </a>
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

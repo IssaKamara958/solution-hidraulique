@@ -17,6 +17,7 @@ import {
   FileText 
 } from 'lucide-react';
 import { addAuditLog } from '../../services/store';
+import { IMAGES } from '../../assets/images';
 
 interface QuotesViewProps {
   quotes: Quote[];
@@ -265,18 +266,26 @@ export const QuotesView: React.FC<QuotesViewProps> = ({
               
               {/* Official Letterhead */}
               <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 pb-6">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                    {settings.companyName}
-                  </h2>
-                  <p className="text-slate-600 text-xs mt-1">
-                    Direction Générale : {settings.directorName}
-                  </p>
-                  <div className="text-[11px] text-slate-500 mt-2 space-y-0.5">
-                    <div>RCCM : {settings.rccm} · NINEA : {settings.ninea}</div>
-                    <div>Dakar : {settings.addressDakar}</div>
-                    <div>Thiès : {settings.addressThies}</div>
-                    <div>Tél : {settings.phone} · Email : {settings.email}</div>
+                <div className="flex items-start gap-3.5 sm:gap-4">
+                  <img
+                    src={IMAGES.brandLogoMark}
+                    alt={`Logo ${settings.companyName}`}
+                    referrerPolicy="no-referrer"
+                    className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
+                  />
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                      {settings.companyName}
+                    </h2>
+                    <p className="text-slate-600 text-xs mt-1">
+                      Direction Générale : {settings.directorName}
+                    </p>
+                    <div className="text-[11px] text-slate-500 mt-2 space-y-0.5">
+                      <div>RCCM : {settings.rccm} · NINEA : {settings.ninea}</div>
+                      <div>Dakar : {settings.addressDakar}</div>
+                      <div>Thiès : {settings.addressThies}</div>
+                      <div>Tél : {settings.phone} · Email : {settings.email}</div>
+                    </div>
                   </div>
                 </div>
 

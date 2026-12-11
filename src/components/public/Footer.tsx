@@ -7,6 +7,7 @@ import React from 'react';
 import { CompanySettings } from '../../types';
 import { Phone, Mail, MapPin, Shield } from 'lucide-react';
 import { PWAInstallButton } from '../pwa/PWAInstallButton';
+import { IMAGES } from '../../assets/images';
 
 interface FooterProps {
   settings: CompanySettings;
@@ -29,8 +30,23 @@ export const Footer: React.FC<FooterProps> = ({
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="text-lg font-bold text-white tracking-tight">
-              Adama Touré <span className="text-teal-400">Forage</span>
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 ring-1 ring-white/15 shadow-xs">
+                <img
+                  src={IMAGES.brandLogoMark}
+                  alt={`Logo ${settings.companyName}`}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-lg font-bold text-white tracking-tight leading-tight">
+                  Adama Touré <span className="text-teal-400">Forage</span>
+                </div>
+                <div className="text-[10px] font-medium uppercase tracking-wider text-slate-400 mt-0.5">
+                  Mini Forage &amp; Solutions Hydrauliques
+                </div>
+              </div>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
               Entreprise sénégalaise spécialisée dans l'ingénierie hydraulique, les forages rotary 
