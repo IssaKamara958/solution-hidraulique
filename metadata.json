@@ -1,0 +1,6 @@
+{
+  "name": "Adama Touré Mini Forage & Solutions Hydrauliques",
+  "description": "Plateforme web d'ingénierie hydraulique, devis de forage, CRM chantiers et gestion opérationnelle au Sénégal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
