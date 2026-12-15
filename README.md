@@ -209,9 +209,9 @@ Les valeurs initiales sont modifiables à tout moment dans **Espace Opérations 
 - **Dirigeant** : Adama Touré
 - **RCCM** : `SN.THS.2023.A.7050`
 - **NINEA** : `010841022`
-- **Téléphone** : `+221 77 345 67 89`
+- **Téléphone** : `+221 77 470 97 18`
 - **WhatsApp** : `+221774709718`
-- **Email** : `contact@adamatoure-forage.sn`
+- **Email** : `issakamara958@gmail.com`
 - **Base Dakar** : Route des Almadies / Yoff, Dakar, Sénégal
 - **Base Thiès** : Quartier Som, Route de Dakar, Thiès, Sénégal
 
