@@ -27,6 +27,7 @@ export interface PartnerApplicationInput {
 
 interface PartnersPublicProps {
   onSubmitPartnerApplication: (application: PartnerApplicationInput) => Promise<void> | void;
+  whatsappNumber?: string;
 }
 
 const PARTNER_CATEGORY_OPTIONS = [
@@ -45,7 +46,10 @@ const PARTNER_REGION_OPTIONS = [
   { value: 'Tout le Sénégal', label: 'Tout le Sénégal' },
 ];
 
-export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({ onSubmitPartnerApplication }) => {
+export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({
+  onSubmitPartnerApplication,
+  whatsappNumber = '+221774709718',
+}) => {
   const [showApplyModal, setShowApplyModal] = useState<boolean>(false);
   const [companyName, setCompanyName] = useState<string>('');
   const [category, setCategory] = useState<PartnerCategory>('equipment_supplier');
@@ -222,14 +226,38 @@ export const PartnersPublicSection: React.FC<PartnersPublicProps> = ({ onSubmitP
               Votre demande a bien été transmise à notre équipe Partenariats &amp; Direction. Nous reviendrons vers
               vous sous 5 jours ouvrés pour la vérification des qualifications.
             </p>
-            <ActionButton
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => setShowApplyModal(false)}
-            >
-              Fermer la fenêtre
-            </ActionButton>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+              <a
+                href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                  [
+                    `Bonjour Issa KAMARA (Assistant d'Adama Touré),`,
+                    `Je viens de déposer une candidature partenaire sur le site officiel :`,
+                    ``,
+                    `*CONTEXTE :* PARTENARIAT`,
+                    `- Organisation / Entreprise : ${companyName.trim()}`,
+                    `- Catégorie : ${PARTNER_CATEGORY_OPTIONS.find((o) => o.value === category)?.label || category}`,
+                    `- Région d'intervention : ${region}`,
+                    `- Contact / Responsable : ${contactPerson.trim()}`,
+                    `- Téléphone : ${phone.trim()}`,
+                    `- Email : ${email.trim() || 'Non renseigné'}`,
+                    `- Proposition : ${proposalNotes.trim() || 'Dossier transmis via le portail'}`,
+                  ].join('\n')
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h2-focus-ring w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-[var(--h2-status-nominal)] hover:opacity-90 text-white rounded-[var(--h2-radius-md)] text-xs font-semibold transition-opacity cursor-pointer"
+              >
+                <span>Suivi WhatsApp · Issa KAMARA</span>
+              </a>
+              <ActionButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowApplyModal(false)}
+              >
+                Fermer
+              </ActionButton>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleApply} noValidate className="space-y-4">

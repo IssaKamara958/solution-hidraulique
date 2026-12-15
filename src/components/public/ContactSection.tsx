@@ -5,13 +5,15 @@
 
 import React, { useState } from 'react';
 import { CompanySettings, Lead } from '../../types';
-import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, MessageSquare, Building } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, MessageSquare, Building, ExternalLink } from 'lucide-react';
 import { leadCreateSchema } from '../../services/validation';
 import { ActionButton, H2AlertBanner, H2Input, H2Select, H2Textarea } from '../ui';
+import { buildWhatsAppUrl, WhatsAppContextType } from './WhatsAppContactModal';
 
 interface ContactSectionProps {
   settings: CompanySettings;
   onLeadCreated: (newLead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'status'>) => Promise<void> | void;
+  onOpenWhatsApp?: (context?: WhatsAppContextType) => void;
 }
 
 const CONTACT_REGION_OPTIONS = [
@@ -24,11 +26,24 @@ const CONTACT_REGION_OPTIONS = [
   { value: 'Autre', label: 'Autre région du Sénégal' },
 ];
 
-export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLeadCreated }) => {
+const CONTACT_CONTEXT_OPTIONS: Array<{ value: WhatsAppContextType; label: string }> = [
+  { value: 'renseignement', label: 'Renseignement technique' },
+  { value: 'devis', label: 'Demande de devis' },
+  { value: 'partenariat', label: 'Partenariat professionnel' },
+  { value: 'autres', label: 'Autres demandes' },
+];
+
+export const ContactSection: React.FC<ContactSectionProps> = ({
+  settings,
+  onLeadCreated,
+  onOpenWhatsApp,
+}) => {
+  const [contactContext, setContactContext] = useState<WhatsAppContextType>('renseignement');
   const [name, setName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [region, setRegion] = useState<string>('Thiès');
+  const [locality, setLocality] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -38,22 +53,23 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!message.trim()) {
-      setErrorMsg('Veuillez décrire brièvement votre besoin ou les détails de votre terrain.');
+    if (!message.trim() || message.trim().length < 10) {
+      setErrorMsg('Veuillez détailler votre besoin ou les informations de votre projet (min. 10 caractères).');
       return;
     }
 
+    const contextLabel = CONTACT_CONTEXT_OPTIONS.find((c) => c.value === contactContext)?.label || contactContext;
     const candidate = {
       fullName: name.trim(),
       phone: phone.trim(),
       email: email.trim() || undefined,
       region,
-      locality: region,
-      waterUse: 'domestic' as const,
+      locality: locality.trim() || region,
+      waterUse: contactContext === 'partenariat' ? ('industrial' as const) : ('domestic' as const),
       estimatedDepthM: 30,
       energySource: 'solar' as const,
       requiresStorage: false,
-      notes: message.trim(),
+      notes: `[CONTEXTE: ${contextLabel.toUpperCase()}]\n${message.trim()}`,
       estimatedAmount: 0,
       source: 'website' as const,
     };
@@ -74,6 +90,22 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
       setSubmitting(false);
     }
   };
+
+  const contextLabel = CONTACT_CONTEXT_OPTIONS.find((c) => c.value === contactContext)?.label || 'Renseignement';
+  const preparedWhatsappUrl = buildWhatsAppUrl(
+    settings.whatsapp,
+    [
+      `Bonjour Issa KAMARA (Assistant d'Adama Touré),`,
+      `Suite à ma demande envoyée sur le site officiel :`,
+      ``,
+      `*CONTEXTE :* ${contextLabel.toUpperCase()}`,
+      `- Nom & Prénom : ${name.trim()}`,
+      `- Téléphone : ${phone.trim()}`,
+      `- Email : ${email.trim() || 'Non renseigné'}`,
+      `- Région / Localité : ${region} — ${locality.trim() || region}`,
+      `- Détails : ${message.trim()}`,
+    ].join('\n')
+  );
 
   return (
     <section
@@ -126,16 +158,24 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                   </div>
                   <div>
                     <div className="text-[11px] text-[var(--h2-text-muted)] font-semibold uppercase tracking-wider">
-                      WhatsApp technique
+                      WhatsApp — Assistant d&apos;Adama Touré (Issa KAMARA)
                     </div>
-                    <a
-                      href={`https://wa.me/${settings.whatsapp.replace(/[^0-9]/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h2-focus-ring rounded-sm font-mono font-semibold text-[var(--h2-text-primary)] hover:text-[var(--h2-accent-primary)] transition-colors"
-                    >
-                      {settings.whatsapp}
-                    </a>
+                    {onOpenWhatsApp ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenWhatsApp('renseignement')}
+                        className="h2-focus-ring rounded-sm text-left font-mono font-semibold text-[var(--h2-text-primary)] hover:text-[var(--h2-accent-primary)] transition-colors cursor-pointer"
+                      >
+                        {settings.whatsapp}
+                        <span className="block font-sans text-[11px] font-medium text-[var(--h2-accent-primary)] mt-0.5">
+                          Ouvrir la fiche WhatsApp contextuelle →
+                        </span>
+                      </button>
+                    ) : (
+                      <span className="font-mono font-semibold text-[var(--h2-text-primary)]">
+                        {settings.whatsapp}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -219,20 +259,33 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                     Message bien transmis !
                   </h3>
                   <p className="text-sm text-[var(--h2-text-secondary)] max-w-md mx-auto">
-                    Votre message a été enregistré dans notre suivi client. Un responsable d&apos;équipe vous appellera
-                    au <strong className="font-mono text-[var(--h2-text-primary)]">{phone}</strong> dans la journée.
+                    Votre demande ({contextLabel}) a été enregistrée dans notre suivi client. Un responsable d&apos;équipe
+                    vous contactera au <strong className="font-mono text-[var(--h2-text-primary)]">{phone}</strong> dans la
+                    journée.
                   </p>
-                  <ActionButton
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      setSentSuccess(false);
-                      setMessage('');
-                    }}
-                  >
-                    Envoyer un autre message
-                  </ActionButton>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                    <a
+                      href={preparedWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h2-focus-ring w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 bg-[var(--h2-status-nominal)] hover:opacity-90 text-white rounded-[var(--h2-radius-md)] text-xs font-semibold transition-opacity cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Transmettre sur WhatsApp (Issa KAMARA)</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSentSuccess(false);
+                        setMessage('');
+                      }}
+                    >
+                      Envoyer un autre message
+                    </ActionButton>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -241,7 +294,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                       Écrivez-nous directement
                     </h3>
                     <p className="text-xs text-[var(--h2-text-muted)]">
-                      Remplissez les informations ci-dessous pour être rappelé par nos ingénieurs.
+                      Précisez le contexte et vos coordonnées complètes pour un traitement immédiat.
                     </p>
                   </div>
 
@@ -250,6 +303,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <H2Select
+                      label="Contexte de la demande"
+                      required
+                      value={contactContext}
+                      onChange={(e) => setContactContext(e.target.value as WhatsAppContextType)}
+                      options={CONTACT_CONTEXT_OPTIONS}
+                    />
+
                     <H2Input
                       label="Nom et Prénom"
                       type="text"
@@ -258,7 +319,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex: Babacar Seck"
                     />
+                  </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <H2Input
                       label="Numéro de téléphone WhatsApp"
                       type="tel"
@@ -268,9 +331,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                       placeholder="+221 77 000 00 00"
                       className="font-mono"
                     />
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <H2Input
                       label="Adresse email (facultatif)"
                       type="email"
@@ -278,7 +339,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="votre.email@domaine.sn"
                     />
+                  </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <H2Select
                       label="Région de votre terrain"
                       required
@@ -286,15 +349,23 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ settings, onLead
                       onChange={(e) => setRegion(e.target.value)}
                       options={CONTACT_REGION_OPTIONS}
                     />
+
+                    <H2Input
+                      label="Commune ou Localité"
+                      type="text"
+                      value={locality}
+                      onChange={(e) => setLocality(e.target.value)}
+                      placeholder="Ex: Pout, Rufisque, Saly..."
+                    />
                   </div>
 
                   <H2Textarea
-                    label="Votre demande ou détails du projet"
+                    label="Détails complets de votre demande"
                     required
                     rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Indiquez la superficie de votre terrain, la présence d'arbres, l'accès pour un camion foreuse ou vos questions spécifiques..."
+                    placeholder="Indiquez la superficie de votre terrain, la profondeur souhaitée, l'accès pour un camion foreuse ou votre proposition..."
                   />
 
                   <ActionButton

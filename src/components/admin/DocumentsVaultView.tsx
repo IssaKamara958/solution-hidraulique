@@ -5,8 +5,16 @@
 
 import React, { useState } from 'react';
 import { DocumentRecord, UserRole } from '../../types';
-import { FileText, Download, Plus, Search, Upload, X } from 'lucide-react';
+import { FileText, Download, Plus, Search, Upload } from 'lucide-react';
 import { hasPermission } from '../../services/permissions';
+import {
+  ActionButton,
+  CommandModal,
+  H2AlertBanner,
+  H2Input,
+  H2Select,
+  StatusBadge,
+} from '../ui';
 
 interface DocumentsVaultProps {
   documents: DocumentRecord[];
@@ -94,7 +102,7 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
       setRelatedEntity('');
       setSelectedFile(null);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Échec du téléversement dans le coffre-fort.");
+      setErrorMsg(err instanceof Error ? err.message : 'Échec du téléversement dans le coffre-fort.');
     } finally {
       setUploading(false);
     }
@@ -134,45 +142,53 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--h2-text-primary)] tracking-tight">
             Coffre-fort Documents &amp; Rapports Techniques
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-[var(--h2-text-secondary)] mt-1">
             Archivage privé et chiffré des coupes lithologiques, certificats d&apos;analyse d&apos;eau et conventions signées.
           </p>
         </div>
 
         {canUpload && (
-          <button
-            type="button"
+          <ActionButton
+            variant="primary"
+            size="md"
+            icon={<Plus className="w-4 h-4" />}
             onClick={() => {
               setErrorMsg(null);
               setShowAddModal(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-xs self-start sm:self-auto"
+            className="self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" />
-            <span>Classer un Document</span>
-          </button>
+            Classer un Document
+          </ActionButton>
         )}
       </div>
 
       {errorMsg && !showAddModal && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-          {errorMsg}
-        </div>
+        <H2AlertBanner
+          tone="critical"
+          title="Erreur documentaire"
+          message={errorMsg}
+          onDismiss={() => setErrorMsg(null)}
+        />
       )}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div className="h2-surface p-4 rounded-[var(--h2-radius-lg)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search
+            className="w-4 h-4 text-[var(--h2-text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+            aria-hidden="true"
+          />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            aria-label="Rechercher un document"
             placeholder="Rechercher document, chantier, client..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="h2-focus-ring w-full pl-9 pr-3 min-h-[40px] py-2 text-xs bg-[var(--h2-surface-2)] text-[var(--h2-text-primary)] placeholder:text-[var(--h2-text-muted)] border border-[var(--h2-border-subtle)] rounded-[var(--h2-radius-md)]"
           />
         </div>
 
@@ -182,10 +198,10 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
               type="button"
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+              className={`h2-focus-ring px-3 min-h-[36px] py-1.5 rounded-[var(--h2-radius-md)] font-semibold cursor-pointer border transition-colors ${
                 categoryFilter === cat
-                  ? 'bg-slate-900 text-white font-semibold'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-[var(--h2-accent-primary)] text-[var(--h2-accent-ink)] border-[var(--h2-accent-primary)]'
+                  : 'bg-[var(--h2-surface-2)] text-[var(--h2-text-secondary)] border-[var(--h2-border-subtle)] hover:text-[var(--h2-text-primary)]'
               }`}
             >
               {cat === 'all' ? 'Tous les documents' : getCategoryBadge(cat as DocumentRecord['category'])}
@@ -196,7 +212,7 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
 
       {/* Documents Grid */}
       {filteredDocs.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-400">
+        <div className="h2-surface rounded-[var(--h2-radius-xl)] p-10 text-center text-xs text-[var(--h2-text-muted)]">
           Aucun document archivé dans le coffre-fort pour le moment.
         </div>
       ) : (
@@ -204,39 +220,42 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
           {filteredDocs.map((doc) => (
             <div
               key={doc.id}
-              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between hover:border-teal-500/50 transition-colors"
+              className="h2-surface p-5 rounded-[var(--h2-radius-xl)] flex flex-col justify-between hover:border-[var(--h2-border-strong)] transition-colors"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100">
-                    {getCategoryBadge(doc.category)}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <StatusBadge tone="info" label={getCategoryBadge(doc.category)} />
+                  <span className="font-mono tabular-nums text-[11px] text-[var(--h2-text-muted)]">
+                    {doc.fileSizeKb} KB
                   </span>
-                  <span className="font-mono text-[11px] text-slate-400">{doc.fileSizeKb} KB</span>
                 </div>
 
-                <h3 className="text-sm font-bold text-slate-900 mb-1 leading-snug">{doc.title}</h3>
+                <h3 className="font-display text-sm font-bold text-[var(--h2-text-primary)] mb-1 leading-snug">
+                  {doc.title}
+                </h3>
 
-                <div className="text-xs text-slate-500 mb-3">
-                  Rattaché à : <span className="font-semibold text-slate-800">{doc.relatedEntity}</span>
+                <div className="text-xs text-[var(--h2-text-muted)] mb-3">
+                  Rattaché à : <span className="font-semibold text-[var(--h2-text-primary)]">{doc.relatedEntity}</span>
                 </div>
 
-                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center gap-2 text-xs font-mono text-slate-700 truncate">
-                  <FileText className="w-4 h-4 text-teal-600 shrink-0" />
+                <div className="p-2.5 bg-[var(--h2-surface-2)] rounded-[var(--h2-radius-md)] border border-[var(--h2-border-subtle)] flex items-center gap-2 text-xs font-mono text-[var(--h2-text-secondary)] truncate">
+                  <FileText className="w-4 h-4 text-[var(--h2-accent-primary)] shrink-0" aria-hidden="true" />
                   <span className="truncate">{doc.fileName}</span>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between text-[11px] text-slate-400">
-                <span>Par {doc.uploadedBy}</span>
-                <button
-                  type="button"
+              <div className="pt-4 border-t border-[var(--h2-border-subtle)] mt-4 flex items-center justify-between gap-2 text-[11px] text-[var(--h2-text-muted)]">
+                <span className="truncate">Par {doc.uploadedBy}</span>
+                <ActionButton
+                  variant="ghost"
+                  size="sm"
                   disabled={downloadingId === doc.id}
+                  loading={downloadingId === doc.id}
+                  icon={<Download className="w-3.5 h-3.5 text-[var(--h2-accent-primary)]" />}
                   onClick={() => handleDownload(doc)}
-                  className="inline-flex items-center gap-1 text-teal-700 hover:text-teal-800 disabled:opacity-50 font-semibold cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{downloadingId === doc.id ? 'Lien...' : 'Télécharger'}</span>
-                </button>
+                  {downloadingId === doc.id ? 'Lien...' : 'Télécharger'}
+                </ActionButton>
               </div>
             </div>
           ))}
@@ -244,116 +263,85 @@ export const DocumentsVaultView: React.FC<DocumentsVaultProps> = ({
       )}
 
       {/* Add Document Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 p-6 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-base font-bold text-slate-900">Classer un Nouveau Document</h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <CommandModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        size="sm"
+        title="Classer un Nouveau Document"
+        description="Téléversement sécurisé dans le coffre-fort Supabase Storage"
+      >
+        <form onSubmit={handleCreateDocument} className="space-y-4">
+          {errorMsg && <H2AlertBanner tone="critical" title="Archivage impossible" message={errorMsg} />}
 
-            <form onSubmit={handleCreateDocument} className="space-y-3.5 text-xs">
-              {errorMsg && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                  {errorMsg}
-                </div>
+          <H2Input
+            label="Intitulé du document"
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ex: Analyse d'eau potabilité Kayar..."
+          />
+
+          <H2Select
+            label="Catégorie de document"
+            required
+            value={category}
+            onChange={(e) => setCategory(e.target.value as DocumentRecord['category'])}
+            options={[
+              { value: 'drilling_log', label: 'Coupe lithologique & Essai de débit' },
+              { value: 'water_analysis', label: "Certificat d'analyse de laboratoire" },
+              { value: 'contract', label: 'Contrat & Convention signée' },
+              { value: 'hydrogeology_study', label: 'Étude géophysique préalable' },
+              { value: 'invoice', label: 'Bordereau de livraison / Facture' },
+              { value: 'other', label: 'Autre pièce jointe' },
+            ]}
+          />
+
+          <H2Input
+            label="Chantier ou Partenaire rattaché"
+            type="text"
+            required
+            value={relatedEntity}
+            onChange={(e) => setRelatedEntity(e.target.value)}
+            placeholder="Ex: CHT-2026-001 ou Coopérative Niayes"
+          />
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-[var(--h2-text-secondary)]">
+              Fichier à archiver (PDF, Image, Office — max 20 Mo)
+              <span className="text-[var(--h2-status-critical)] ml-1" aria-hidden="true">
+                *
+              </span>
+            </span>
+            <label className="h2-focus-ring flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-[var(--h2-border-strong)] rounded-[var(--h2-radius-lg)] bg-[var(--h2-surface-2)] hover:border-[var(--h2-accent-primary)] cursor-pointer text-center transition-colors">
+              <Upload className="w-5 h-5 text-[var(--h2-accent-primary)]" aria-hidden="true" />
+              <span className="text-xs font-semibold text-[var(--h2-text-primary)]">
+                {selectedFile ? selectedFile.name : 'Sélectionner un fichier sur cet appareil'}
+              </span>
+              {selectedFile && (
+                <span className="font-mono tabular-nums text-[11px] text-[var(--h2-text-muted)]">
+                  {Math.max(1, Math.round(selectedFile.size / 1024))} Ko
+                </span>
               )}
-
-              <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Intitulé du document *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex: Analyse d'eau potabilité Kayar..."
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Catégorie de document *
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as DocumentRecord['category'])}
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                >
-                  <option value="drilling_log">Coupe lithologique &amp; Essai de débit</option>
-                  <option value="water_analysis">Certificat d&apos;analyse de laboratoire</option>
-                  <option value="contract">Contrat &amp; Convention signée</option>
-                  <option value="hydrogeology_study">Étude géophysique préalable</option>
-                  <option value="invoice">Bordereau de livraison / Facture</option>
-                  <option value="other">Autre pièce jointe</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Chantier ou Partenaire rattaché *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={relatedEntity}
-                  onChange={(e) => setRelatedEntity(e.target.value)}
-                  placeholder="Ex: CHT-2026-001 ou Coopérative Niayes"
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Fichier à archiver (PDF, Image, Office — max 20 Mo) *
-                </label>
-                <label className="flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer text-center">
-                  <Upload className="w-5 h-5 text-teal-600" />
-                  <span className="font-semibold text-slate-700">
-                    {selectedFile ? selectedFile.name : 'Sélectionner un fichier sur cet appareil'}
-                  </span>
-                  {selectedFile && (
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {Math.max(1, Math.round(selectedFile.size / 1024))} Ko
-                    </span>
-                  )}
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv"
-                    onChange={handleFileChange}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploading}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-semibold cursor-pointer"
-                >
-                  {uploading ? 'Téléversement...' : 'Archiver Document'}
-                </button>
-              </div>
-            </form>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </label>
           </div>
-        </div>
-      )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <ActionButton type="button" variant="secondary" size="sm" onClick={() => setShowAddModal(false)}>
+              Annuler
+            </ActionButton>
+            <ActionButton type="submit" variant="primary" size="sm" loading={uploading}>
+              Archiver Document
+            </ActionButton>
+          </div>
+        </form>
+      </CommandModal>
     </div>
   );
 };

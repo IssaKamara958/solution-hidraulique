@@ -103,6 +103,7 @@ import { AboutSection } from './components/public/AboutSection';
 import { ContactSection } from './components/public/ContactSection';
 import { InteractiveQuoteCalculator } from './components/public/InteractiveQuoteCalculator';
 import { WhatsAppFloatingButton } from './components/public/WhatsAppFloatingButton';
+import { WhatsAppContactModal, WhatsAppContextType } from './components/public/WhatsAppContactModal';
 import { LegalModal } from './components/public/LegalModal';
 import { Footer } from './components/public/Footer';
 
@@ -136,6 +137,7 @@ export default function App() {
   const [publicActiveSection, setPublicActiveSection] = useState<string>('home');
   const [adminTab, setAdminTab] = useState<AdminTabId>('dashboard');
   const [isQuoteCalculatorOpen, setIsQuoteCalculatorOpen] = useState<boolean>(false);
+  const [whatsappModalContext, setWhatsappModalContext] = useState<WhatsAppContextType | null>(null);
   const [legalModalType, setLegalModalType] = useState<'mentions' | 'privacy' | null>(null);
 
   useEffect(() => {
@@ -1407,16 +1409,8 @@ export default function App() {
     }
   }
 
-  const isUnmigratedErpActive = currentView === 'admin' && isAdminAuthorized;
-
   return (
-    <div
-      className={
-        isUnmigratedErpActive
-          ? 'min-h-dvh flex flex-col bg-slate-100 text-slate-900'
-          : 'h2-canvas min-h-dvh flex flex-col'
-      }
-    >
+    <div className="h2-canvas min-h-dvh flex flex-col">
       {currentView === 'public' ? (
         <>
           <Navbar
@@ -1439,13 +1433,20 @@ export default function App() {
 
             <PortfolioSection onOpenCalculator={() => setIsQuoteCalculatorOpen(true)} />
 
-            <PartnersPublicSection onSubmitPartnerApplication={handlePublicPartnerSubmit} />
+            <PartnersPublicSection
+              onSubmitPartnerApplication={handlePublicPartnerSubmit}
+              whatsappNumber={settings.whatsapp}
+            />
 
             <BlogNewsSection />
 
             <AboutSection settings={settings} onOpenCalculator={() => setIsQuoteCalculatorOpen(true)} />
 
-            <ContactSection settings={settings} onLeadCreated={handlePublicLeadSubmit} />
+            <ContactSection
+              settings={settings}
+              onLeadCreated={handlePublicLeadSubmit}
+              onOpenWhatsApp={(ctx) => setWhatsappModalContext(ctx || 'renseignement')}
+            />
           </main>
 
           <Footer
@@ -1455,7 +1456,10 @@ export default function App() {
             onOpenQuoteModal={() => setIsQuoteCalculatorOpen(true)}
           />
 
-          <WhatsAppFloatingButton whatsappNumber={settings.whatsapp} />
+          <WhatsAppFloatingButton
+            whatsappNumber={settings.whatsapp}
+            onOpenWhatsApp={() => setWhatsappModalContext('renseignement')}
+          />
         </>
       ) : !isAdminAuthorized ? (
         <AdminAuthGate
@@ -1625,6 +1629,14 @@ export default function App() {
         onLeadCreated={handlePublicLeadSubmit}
         companyPhone={settings.phone}
         companyWhatsapp={settings.whatsapp}
+      />
+
+      <WhatsAppContactModal
+        isOpen={whatsappModalContext !== null}
+        initialContext={whatsappModalContext || 'renseignement'}
+        whatsappNumber={settings.whatsapp}
+        onClose={() => setWhatsappModalContext(null)}
+        onLeadCreated={handlePublicLeadSubmit}
       />
 
       <LegalModal

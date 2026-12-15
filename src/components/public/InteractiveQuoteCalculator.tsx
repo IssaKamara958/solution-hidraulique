@@ -164,12 +164,30 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <a
-              href={`https://wa.me/${companyWhatsapp.replace(/[^0-9]/g, '')}?text=Bonjour%20Adama%20Tour%C3%A9,%20je%20viens%20de%20soumettre%20une%20demande%20de%20forage%20pour%20${encodeURIComponent(submittedLead.locality)}%20d'un%20montant%20estimatif%20de%20${submittedLead.estimatedAmount.toLocaleString('fr-FR')}%20FCFA.`}
+              href={`https://wa.me/${companyWhatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                [
+                  `Bonjour Issa KAMARA (Assistant d'Adama Touré),`,
+                  `Je viens de soumettre une demande via le calculateur officiel :`,
+                  ``,
+                  `*CONTEXTE :* DEMANDE DE DEVIS`,
+                  `- Nom & Prénom : ${submittedLead.fullName}`,
+                  `- Téléphone / WhatsApp : ${submittedLead.phone}`,
+                  `- Email : ${submittedLead.email || 'Non renseigné'}`,
+                  `- Région / Localité : ${submittedLead.region} — ${submittedLead.locality}`,
+                  `- Usage de l'eau : ${submittedLead.waterUse}`,
+                  `- Profondeur & Tubage : ${submittedLead.estimatedDepthM} m · Ø ${casingDiameter} mm`,
+                  `- Énergie : ${submittedLead.energySource === 'solar' ? 'Pompage solaire autonome MPPT' : 'Électrique Senelec / Groupe'}`,
+                  `- Château d'eau / Cuve : ${includeTower ? 'Oui (6m + 3 000 L)' : 'Non'}`,
+                  `- Filtration UV : ${includeFiltration ? 'Oui' : 'Non'}`,
+                  `- Estimation indicative : ${submittedLead.estimatedAmount.toLocaleString('fr-FR')} FCFA`,
+                  `- Précisions terrain : ${submittedLead.notes || 'Aucune précision complémentaire'}`,
+                ].join('\n')
+              )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="h2-focus-ring w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-5 py-2.5 bg-[var(--h2-status-nominal)] hover:opacity-90 text-white rounded-[var(--h2-radius-md)] text-xs font-semibold shadow-sm transition-opacity cursor-pointer"
             >
-              <span>Accélérer sur WhatsApp</span>
+              <span>Transmettre à Issa KAMARA (WhatsApp)</span>
             </a>
 
             <ActionButton

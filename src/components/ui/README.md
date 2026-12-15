@@ -107,8 +107,8 @@ Cadre préparatoire pour le Lot F5 (zéro dépendance 3D installée en F1/F1.5).
 
 ---
 
-## 3. Intégration Réelle (Lot F1.5) & Prévisualisation Protégée
+## 3. Intégration Réelle (Lots F1.5 & F2) & Prévisualisation Protégée
 
-- **Périmètre intégré :** Socle global (`html`, `body`, `App`), `AdminAuthGate`, `Navbar`, `Footer`, `LegalModal`, `InteractiveQuoteCalculator` et l'ensemble des sections du portail public.
-- **Isolation ERP :** Les modules ERP internes non migrés restent rendus sur fond clair explicite (`bg-slate-100 text-slate-900`) jusqu'au Lot F2+.
+- **Périmètre intégré :** Socle global (`html`, `body`, `App`), `AdminAuthGate`, `Navbar`, `Footer`, `LegalModal`, `InteractiveQuoteCalculator`, `WhatsAppContactModal`, l'ensemble des sections du portail public ainsi que la totalité de l'espace ERP (`AdminLayout`, `DashboardView`, `LeadsCRMView`, `QuotesView`, `SitesOperationalView`, `LogisticsView`, `FinancesView`, `PartnersAdminView`, `DocumentsVaultView`, `TeamAccessView`, `AuditLogView`, `SettingsView`).
+- **Impression devis :** Les feuilles de devis imprimables (`QuotesView`) préservent explicitement leur rendu papier blanc (`bg-white text-slate-900`) et les règles `@media print`.
 - **Accès `HydrogenPreviewPage` (`?preview=hydrogen-ds`) :** Libre en développement (`DEV`), réservé en production aux profils authentifiés disposant de l’accès `'settings'` (`direction`).

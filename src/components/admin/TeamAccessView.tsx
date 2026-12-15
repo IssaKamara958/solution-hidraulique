@@ -6,7 +6,16 @@
 import React, { useState } from 'react';
 import { Partner, UserProfile, UserRole } from '../../types';
 import { ROLE_LABELS, hasPermission } from '../../services/permissions';
-import { Search, ShieldCheck, UserCog, X, CheckCircle2, Clock } from 'lucide-react';
+import { Search, ShieldCheck, UserCog, Users, CheckCircle2, Clock } from 'lucide-react';
+import {
+  ActionButton,
+  CommandModal,
+  H2AlertBanner,
+  H2Input,
+  H2Select,
+  KpiCard,
+  StatusBadge,
+} from '../ui';
 
 interface TeamAccessViewProps {
   profiles: UserProfile[];
@@ -114,70 +123,71 @@ export const TeamAccessView: React.FC<TeamAccessViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--h2-text-primary)] tracking-tight">
             Équipe, Rôles &amp; Contrôle d&apos;Accès (14 Rôles)
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-[var(--h2-text-secondary)] mt-1">
             Validation des inscriptions collaborateurs, affectation des 14 rôles métiers et liaison des portails partenaires.
           </p>
         </div>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Total Comptes
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums mt-1">
-            {profiles.length}
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Accès Actifs
-          </div>
-          <div className="text-2xl font-extrabold text-teal-700 font-mono tabular-nums mt-1">
-            {activeCount}
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            En Attente d&apos;Activation
-          </div>
-          <div className="text-2xl font-extrabold text-amber-600 font-mono tabular-nums mt-1">
-            {pendingCount}
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Rôles Actifs / Catalogue
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums mt-1">
-            {distinctRolesCount} <span className="text-xs font-normal text-slate-400">/ 14</span>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          title="Total Comptes"
+          value={profiles.length}
+          unit="profils"
+          icon={<Users className="w-5 h-5" />}
+          status={{ tone: 'info', label: 'Annuaire' }}
+        />
+        <KpiCard
+          title="Accès Actifs"
+          value={activeCount}
+          unit="actifs"
+          icon={<CheckCircle2 className="w-5 h-5" />}
+          status={{ tone: 'nominal', label: 'Autorisés' }}
+        />
+        <KpiCard
+          title="En Attente d'Activation"
+          value={pendingCount}
+          unit="demandes"
+          icon={<Clock className="w-5 h-5" />}
+          status={{
+            tone: pendingCount > 0 ? 'warning' : 'nominal',
+            label: pendingCount > 0 ? 'À valider' : 'Aucune attente',
+          }}
+        />
+        <KpiCard
+          title="Rôles Actifs / Catalogue"
+          value={`${distinctRolesCount} / 14`}
+          unit="rôles"
+          icon={<ShieldCheck className="w-5 h-5" />}
+          status={{ tone: 'info', label: 'Matrice RBAC' }}
+        />
       </div>
 
       {/* Onboarding Note */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-700 flex items-start gap-3">
-        <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <span className="font-bold text-slate-900">Procédure d&apos;ajout d&apos;un collaborateur : </span>
-          le collaborateur crée son accès depuis l&apos;écran <strong>Espace Pro → Créer un compte</strong>. Son profil apparaît ici en statut <em>En attente</em>, puis la Direction lui attribue son rôle exact et active son accès.
-        </div>
-      </div>
+      <H2AlertBanner
+        tone="info"
+        title="Procédure d'ajout d'un collaborateur"
+        message="Le collaborateur crée son accès depuis l'écran Espace Pro → Créer un compte. Son profil apparaît ici en statut En attente, puis la Direction lui attribue son rôle exact et active son accès."
+      />
 
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div className="h2-surface p-4 rounded-[var(--h2-radius-lg)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search
+            className="w-4 h-4 text-[var(--h2-text-muted)] absolute left-3 top-1/2 -translate-y-1/2"
+            aria-hidden="true"
+          />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            aria-label="Rechercher un collaborateur"
             placeholder="Rechercher par nom, email, fonction ou rôle..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="h2-focus-ring w-full pl-9 pr-3 min-h-[40px] py-2 text-xs bg-[var(--h2-surface-2)] text-[var(--h2-text-primary)] placeholder:text-[var(--h2-text-muted)] border border-[var(--h2-border-subtle)] rounded-[var(--h2-radius-md)]"
           />
         </div>
 
@@ -193,10 +203,10 @@ export const TeamAccessView: React.FC<TeamAccessViewProps> = ({
               key={f.id}
               type="button"
               onClick={() => setStatusFilter(f.id)}
-              className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`h2-focus-ring px-3 min-h-[36px] py-1.5 rounded-[var(--h2-radius-md)] font-semibold cursor-pointer whitespace-nowrap shrink-0 border transition-colors ${
                 statusFilter === f.id
-                  ? 'bg-slate-900 text-white font-semibold'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-[var(--h2-accent-primary)] text-[var(--h2-accent-ink)] border-[var(--h2-accent-primary)]'
+                  : 'bg-[var(--h2-surface-2)] text-[var(--h2-text-secondary)] border-[var(--h2-border-subtle)] hover:text-[var(--h2-text-primary)]'
               }`}
             >
               {f.label}
@@ -206,10 +216,10 @@ export const TeamAccessView: React.FC<TeamAccessViewProps> = ({
       </div>
 
       {/* Profiles Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="h2-surface rounded-[var(--h2-radius-xl)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+            <thead className="bg-[var(--h2-surface-2)] border-b border-[var(--h2-border-subtle)] text-[var(--h2-text-muted)] uppercase tracking-wider text-[11px] font-semibold">
               <tr>
                 <th className="py-3 px-4">Collaborateur</th>
                 <th className="py-3 px-4">Rôle RBAC</th>
@@ -218,68 +228,69 @@ export const TeamAccessView: React.FC<TeamAccessViewProps> = ({
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--h2-border-subtle)]">
               {filteredProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-400">
+                  <td colSpan={5} className="py-10 text-center text-[var(--h2-text-muted)]">
                     Aucun compte collaborateur ne correspond à votre filtre.
                   </td>
                 </tr>
               ) : (
                 filteredProfiles.map((p) => {
-                  const linkedPartner = p.partnerId ? partners.find((pt) => pt.id === p.partnerId) : undefined;
+                  const linkedPartner = p.partnerId
+                    ? partners.find((pt) => pt.id === p.partnerId)
+                    : undefined;
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={p.id} className="hover:bg-[var(--h2-surface-2)] transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-[var(--h2-text-primary)]">
                           {p.name}
                           {p.id === currentProfile.id && (
-                            <span className="ml-2 text-[10px] font-semibold text-teal-700">(Vous)</span>
+                            <span className="ml-2 text-[10px] font-semibold text-[var(--h2-accent-primary)]">
+                              (Vous)
+                            </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono">
+                        <div className="text-[11px] text-[var(--h2-text-muted)] font-mono">
                           {p.email}
                           {p.phone ? ` · ${p.phone}` : ''}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-800">{ROLE_LABELS[p.role] || p.role}</div>
-                        <div className="text-[10px] font-mono text-slate-400">{p.role}</div>
+                        <div className="font-semibold text-[var(--h2-text-primary)]">
+                          {ROLE_LABELS[p.role] || p.role}
+                        </div>
+                        <div className="text-[10px] font-mono text-[var(--h2-text-muted)]">{p.role}</div>
                         {linkedPartner && (
-                          <div className="text-[11px] text-teal-700 mt-0.5">
+                          <div className="text-[11px] text-[var(--h2-accent-primary)] mt-0.5">
                             Partenaire : {linkedPartner.companyName}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600">
+                      <td className="py-3.5 px-4 text-[var(--h2-text-secondary)]">
                         <div>{p.title || '—'}</div>
-                        {p.department && <div className="text-[11px] text-slate-400">{p.department}</div>}
+                        {p.department && (
+                          <div className="text-[11px] text-[var(--h2-text-muted)]">{p.department}</div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
-                        {p.isActive ? (
-                          <span className="inline-flex items-center gap-1 text-teal-700 font-semibold">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Actif</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>En attente</span>
-                          </span>
-                        )}
+                        <StatusBadge
+                          tone={p.isActive ? 'nominal' : 'warning'}
+                          label={p.isActive ? 'Actif' : 'En attente'}
+                        />
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         {canManageTeam ? (
-                          <button
-                            type="button"
+                          <ActionButton
+                            variant="secondary"
+                            size="sm"
+                            icon={<UserCog className="w-3.5 h-3.5 text-[var(--h2-accent-primary)]" />}
                             onClick={() => openEditor(p)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-semibold cursor-pointer whitespace-nowrap"
                           >
-                            <UserCog className="w-3.5 h-3.5 text-teal-600" />
-                            <span>Gérer l&apos;accès</span>
-                          </button>
+                            Gérer l&apos;accès
+                          </ActionButton>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Lecture seule</span>
+                          <span className="text-[11px] text-[var(--h2-text-muted)]">Lecture seule</span>
                         )}
                       </td>
                     </tr>
@@ -292,129 +303,93 @@ export const TeamAccessView: React.FC<TeamAccessViewProps> = ({
       </div>
 
       {/* Edit Profile Access Modal */}
-      {editingProfile && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 p-6 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Gérer les Droits d&apos;Accès</h3>
-                <p className="text-[11px] text-slate-500 font-mono">{editingProfile.email}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingProfile(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <CommandModal
+        isOpen={Boolean(editingProfile)}
+        onClose={() => setEditingProfile(null)}
+        size="sm"
+        title="Gérer les Droits d'Accès"
+        description={editingProfile ? editingProfile.email : undefined}
+      >
+        {editingProfile && (
+          <form onSubmit={handleSave} className="space-y-4">
+            {formError && <H2AlertBanner tone="critical" title="Modification refusée" message={formError} />}
+
+            <H2Select
+              label="Rôle Opérationnel"
+              required
+              value={editRole}
+              onChange={(e) => setEditRole(e.target.value as UserRole)}
+              options={ALL_ROLES.map((r) => ({
+                value: r,
+                label: `${ROLE_LABELS[r]} (${r})`,
+              }))}
+            />
+
+            {editRole === 'partner' && (
+              <H2Select
+                label="Structure Partenaire Associée"
+                value={editPartnerId}
+                onChange={(e) => setEditPartnerId(e.target.value)}
+                options={[
+                  { value: '', label: 'Sélectionner un partenaire...' },
+                  ...partners.map((pt) => ({
+                    value: pt.id,
+                    label: `${pt.companyName} (${pt.region})`,
+                  })),
+                ]}
+              />
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <H2Input
+                label="Intitulé de poste"
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Ex: Chef de chantier"
+              />
+              <H2Input
+                label="Département"
+                type="text"
+                value={editDepartment}
+                onChange={(e) => setEditDepartment(e.target.value)}
+                placeholder="Ex: Opérations Terrain"
+              />
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4 text-xs">
-              {formError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                  {formError}
-                </div>
-              )}
-
+            <label className="h2-focus-ring flex items-center justify-between gap-3 p-3.5 rounded-[var(--h2-radius-lg)] bg-[var(--h2-surface-2)] border border-[var(--h2-border-subtle)] cursor-pointer">
               <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Rôle Opérationnel *
-                </label>
-                <select
-                  value={editRole}
-                  onChange={(e) => setEditRole(e.target.value as UserRole)}
-                  className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
-                >
-                  {ALL_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABELS[r]} ({r})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {editRole === 'partner' && (
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Structure Partenaire Associée
-                  </label>
-                  <select
-                    value={editPartnerId}
-                    onChange={(e) => setEditPartnerId(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    <option value="">Sélectionner un partenaire...</option>
-                    {partners.map((pt) => (
-                      <option key={pt.id} value={pt.id}>
-                        {pt.companyName} ({pt.region})
-                      </option>
-                    ))}
-                  </select>
+                <div className="text-xs font-semibold text-[var(--h2-text-primary)]">
+                  Compte actif dans l&apos;ERP
                 </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Intitulé de poste
-                  </label>
-                  <input
-                    type="text"
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    placeholder="Ex: Chef de chantier"
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Département
-                  </label>
-                  <input
-                    type="text"
-                    value={editDepartment}
-                    onChange={(e) => setEditDepartment(e.target.value)}
-                    placeholder="Ex: Opérations Terrain"
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
+                <div className="text-[11px] text-[var(--h2-text-muted)] mt-0.5">
+                  Autorise l&apos;accès aux modules correspondant au rôle attribué.
                 </div>
               </div>
+              <input
+                type="checkbox"
+                checked={editIsActive}
+                onChange={(e) => setEditIsActive(e.target.checked)}
+                className="w-4 h-4 accent-[var(--h2-accent-primary)] cursor-pointer shrink-0"
+              />
+            </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                <div>
-                  <div className="font-semibold text-slate-900">Compte actif dans l&apos;ERP</div>
-                  <div className="text-[11px] text-slate-500">
-                    Autorise l&apos;accès aux modules correspondant au rôle attribué.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={editIsActive}
-                  onChange={(e) => setEditIsActive(e.target.checked)}
-                  className="w-4 h-4 accent-teal-600 cursor-pointer"
-                />
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingProfile(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-semibold cursor-pointer"
-                >
-                  {submitting ? 'Enregistrement...' : 'Enregistrer les Droits'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <div className="flex justify-end gap-2 pt-2">
+              <ActionButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditingProfile(null)}
+              >
+                Annuler
+              </ActionButton>
+              <ActionButton type="submit" variant="primary" size="sm" loading={submitting}>
+                Enregistrer les Droits
+              </ActionButton>
+            </div>
+          </form>
+        )}
+      </CommandModal>
     </div>
   );
 };

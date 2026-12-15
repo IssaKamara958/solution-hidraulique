@@ -27,8 +27,17 @@ import {
   Package,
   Plus,
   ShoppingCart,
-  X,
 } from 'lucide-react';
+import {
+  ActionButton,
+  CommandModal,
+  H2AlertBanner,
+  H2Input,
+  H2Select,
+  H2Textarea,
+  KpiCard,
+  StatusBadge,
+} from '../ui';
 
 interface LogisticsViewProps {
   inventoryItems: InventoryItem[];
@@ -241,118 +250,110 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--h2-text-primary)] tracking-tight">
             Logistique, Stocks &amp; Commandes Fournisseurs
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-[var(--h2-text-secondary)] mt-1">
             Suivi temps réel des tubages PVC, crépines, pompes solaires et approvisionnements chantiers.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {canWriteInventory && (
-            <button
-              type="button"
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              icon={<Plus className="w-4 h-4" />}
               onClick={() => {
                 setFormError(null);
                 setShowItemModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
-              <span>Nouvel Article</span>
-            </button>
+              Nouvel Article
+            </ActionButton>
           )}
           {canWriteMovements && (
-            <button
-              type="button"
+            <ActionButton
+              variant="primary"
+              size="sm"
+              icon={<ArrowLeftRight className="w-4 h-4" />}
               onClick={() => {
                 setFormError(null);
                 if (!movItemId && inventoryItems[0]?.id) setMovItemId(inventoryItems[0].id);
                 setShowMovementModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeftRight className="w-4 h-4" />
-              <span>Mouvement Stock</span>
-            </button>
+              Mouvement Stock
+            </ActionButton>
           )}
           {canWriteOrders && (
-            <button
-              type="button"
+            <ActionButton
+              variant="outline"
+              size="sm"
+              icon={<ShoppingCart className="w-4 h-4 text-[var(--h2-accent-primary)]" />}
               onClick={() => {
                 setFormError(null);
                 if (!orderPartnerId && partners[0]?.id) setOrderPartnerId(partners[0].id);
                 setShowOrderModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              <ShoppingCart className="w-4 h-4 text-teal-600" />
-              <span>Commande Fournisseur</span>
-            </button>
+              Commande Fournisseur
+            </ActionButton>
           )}
         </div>
       </div>
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
-            <span>Références en Stock</span>
-            <Boxes className="w-4 h-4 text-teal-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums mt-1">
-            {inventoryItems.length}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Matériels suivis en dépôt</div>
-        </div>
+        <KpiCard
+          title="Références en Stock"
+          value={inventoryItems.length}
+          unit="articles"
+          subtitle="Matériels suivis en dépôt"
+          icon={<Boxes className="w-5 h-5" />}
+          status={{ tone: 'info', label: 'Catalogue' }}
+        />
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
-            <span>Alertes Seuil Critique</span>
-            <AlertTriangle className={`w-4 h-4 ${lowStockCount > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
-          </div>
-          <div
-            className={`text-2xl font-extrabold font-mono tabular-nums mt-1 ${
-              lowStockCount > 0 ? 'text-amber-600' : 'text-slate-900'
-            }`}
-          >
-            {lowStockCount}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Articles sous seuil minimal</div>
-        </div>
+        <KpiCard
+          title="Alertes Seuil Critique"
+          value={lowStockCount}
+          unit={lowStockCount > 1 ? 'alertes' : 'alerte'}
+          subtitle="Articles sous seuil minimal"
+          icon={<AlertTriangle className="w-5 h-5" />}
+          status={{
+            tone: lowStockCount > 0 ? 'warning' : 'nominal',
+            label: lowStockCount > 0 ? 'À réapprovisionner' : 'Stock sain',
+          }}
+        />
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
-            <span>Valorisation Dépôt</span>
-            <Package className="w-4 h-4 text-teal-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums mt-1">
-            {totalValuation.toLocaleString('fr-FR')}{' '}
-            <span className="text-xs font-sans font-normal text-slate-500">FCFA</span>
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Coût d&apos;achat unitaire pondéré</div>
-        </div>
+        <KpiCard
+          title="Valorisation Dépôt"
+          value={totalValuation.toLocaleString('fr-FR')}
+          unit="FCFA"
+          subtitle="Coût d'achat unitaire pondéré"
+          icon={<Package className="w-5 h-5" />}
+          status={{ tone: 'nominal', label: 'Actif' }}
+        />
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
-            <span>Commandes en Cours</span>
-            <ShoppingCart className="w-4 h-4 text-slate-500" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 font-mono tabular-nums mt-1">
-            {activeOrdersCount}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Sur {supplierOrders.length} bons émis</div>
-        </div>
+        <KpiCard
+          title="Commandes en Cours"
+          value={activeOrdersCount}
+          unit="actives"
+          subtitle={`Sur ${supplierOrders.length} bons émis`}
+          icon={<ShoppingCart className="w-5 h-5" />}
+          status={{ tone: activeOrdersCount > 0 ? 'info' : 'neutral', label: 'Approvisionnement' }}
+        />
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 text-xs max-w-full overflow-x-auto sm:w-fit">
+      <div className="h2-surface flex items-center gap-1.5 p-1.5 rounded-[var(--h2-radius-lg)] text-xs max-w-full overflow-x-auto sm:w-fit">
         <button
           type="button"
           onClick={() => setSubTab('stock')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
-            subTab === 'stock' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
+          className={`h2-focus-ring px-3 min-h-[36px] py-1.5 rounded-[var(--h2-radius-sm)] font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+            subTab === 'stock'
+              ? 'bg-[var(--h2-accent-primary)] text-[var(--h2-accent-ink)]'
+              : 'text-[var(--h2-text-secondary)] hover:bg-[var(--h2-surface-2)] hover:text-[var(--h2-text-primary)]'
           }`}
         >
           Stock Matériel ({inventoryItems.length})
@@ -360,8 +361,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('movements')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
-            subTab === 'movements' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
+          className={`h2-focus-ring px-3 min-h-[36px] py-1.5 rounded-[var(--h2-radius-sm)] font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+            subTab === 'movements'
+              ? 'bg-[var(--h2-accent-primary)] text-[var(--h2-accent-ink)]'
+              : 'text-[var(--h2-text-secondary)] hover:bg-[var(--h2-surface-2)] hover:text-[var(--h2-text-primary)]'
           }`}
         >
           Mouvements Chantiers ({stockMovements.length})
@@ -369,8 +372,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('orders')}
-          className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap shrink-0 ${
-            subTab === 'orders' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100'
+          className={`h2-focus-ring px-3 min-h-[36px] py-1.5 rounded-[var(--h2-radius-sm)] font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+            subTab === 'orders'
+              ? 'bg-[var(--h2-accent-primary)] text-[var(--h2-accent-ink)]'
+              : 'text-[var(--h2-text-secondary)] hover:bg-[var(--h2-surface-2)] hover:text-[var(--h2-text-primary)]'
           }`}
         >
           Commandes Fournisseurs ({supplierOrders.length})
@@ -379,10 +384,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
 
       {/* Tab 1: Stock Matériel */}
       {subTab === 'stock' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="h2-surface rounded-[var(--h2-radius-xl)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+              <thead className="bg-[var(--h2-surface-2)] border-b border-[var(--h2-border-subtle)] text-[var(--h2-text-muted)] uppercase tracking-wider text-[11px] font-semibold">
                 <tr>
                   <th className="py-3 px-4">SKU &amp; Article</th>
                   <th className="py-3 px-4">Catégorie &amp; Dépôt</th>
@@ -392,10 +397,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
                   <th className="py-3 px-4 text-right">Valeur Stock</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--h2-border-subtle)]">
                 {inventoryItems.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-400">
+                    <td colSpan={6} className="py-10 text-center text-[var(--h2-text-muted)]">
                       Aucun article enregistré en stock pour le moment.
                     </td>
                   </tr>
@@ -404,32 +409,36 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
                     const isLow = item.quantityOnHand <= item.minThreshold;
                     const value = item.quantityOnHand * item.unitCost;
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={item.id} className="hover:bg-[var(--h2-surface-2)] transition-colors">
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-slate-900">{item.name}</div>
-                          <div className="text-[11px] font-mono text-slate-500">{item.sku}</div>
+                          <div className="font-bold text-[var(--h2-text-primary)]">{item.name}</div>
+                          <div className="text-[11px] font-mono text-[var(--h2-text-muted)]">{item.sku}</div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600">
+                        <td className="py-3.5 px-4 text-[var(--h2-text-secondary)]">
                           <div>{item.category}</div>
-                          <div className="text-[11px] text-slate-400">{item.warehouseLocation}</div>
+                          <div className="text-[11px] text-[var(--h2-text-muted)]">{item.warehouseLocation}</div>
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold">
-                          <span className={isLow ? 'text-amber-600' : 'text-slate-900'}>
-                            {item.quantityOnHand.toLocaleString('fr-FR')} {item.unit}
-                          </span>
-                          {isLow && (
-                            <div className="text-[10px] font-sans font-semibold text-amber-600">
-                              Réapprovisionner
-                            </div>
-                          )}
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="font-mono tabular-nums font-bold inline-flex flex-col items-end gap-1">
+                            <span
+                              className={
+                                isLow
+                                  ? 'text-[var(--h2-status-warning)]'
+                                  : 'text-[var(--h2-text-primary)]'
+                              }
+                            >
+                              {item.quantityOnHand.toLocaleString('fr-FR')} {item.unit}
+                            </span>
+                            {isLow && <StatusBadge tone="warning" label="Réapprovisionner" />}
+                          </div>
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-500">
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[var(--h2-text-muted)]">
                           {item.minThreshold} {item.unit}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600">
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[var(--h2-text-secondary)]">
                           {item.unitCost.toLocaleString('fr-FR')} F
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-[var(--h2-accent-primary)]">
                           {value.toLocaleString('fr-FR')} FCFA
                         </td>
                       </tr>
@@ -444,10 +453,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
 
       {/* Tab 2: Mouvements Chantiers */}
       {subTab === 'movements' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="h2-surface rounded-[var(--h2-radius-xl)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+              <thead className="bg-[var(--h2-surface-2)] border-b border-[var(--h2-border-subtle)] text-[var(--h2-text-muted)] uppercase tracking-wider text-[11px] font-semibold">
                 <tr>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Type</th>
@@ -457,43 +466,42 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
                   <th className="py-3 px-4 text-right">Quantité</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--h2-border-subtle)]">
                 {stockMovements.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-400">
+                    <td colSpan={6} className="py-10 text-center text-[var(--h2-text-muted)]">
                       Aucun mouvement de stock consigné pour le moment.
                     </td>
                   </tr>
                 ) : (
                   stockMovements.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono tabular-nums text-slate-500">
+                    <tr key={m.id} className="hover:bg-[var(--h2-surface-2)] transition-colors">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[var(--h2-text-muted)]">
                         {new Date(m.createdAt).toLocaleDateString('fr-FR')}
                       </td>
-                      <td className="py-3 px-4 font-semibold">
-                        <span
-                          className={
+                      <td className="py-3 px-4">
+                        <StatusBadge
+                          tone={m.movementType === 'in' ? 'nominal' : m.movementType === 'out' ? 'critical' : 'neutral'}
+                          label={
                             m.movementType === 'in'
-                              ? 'text-teal-700'
+                              ? 'Entrée dépôt'
                               : m.movementType === 'out'
-                                ? 'text-red-600'
-                                : 'text-slate-700'
+                                ? 'Sortie chantier'
+                                : 'Ajustement'
                           }
-                        >
-                          {m.movementType === 'in'
-                            ? 'Entrée dépôt'
-                            : m.movementType === 'out'
-                              ? 'Sortie chantier'
-                              : 'Ajustement'}
-                        </span>
+                        />
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">{m.itemName || 'Article'}</div>
-                        {m.itemSku && <div className="text-[11px] font-mono text-slate-400">{m.itemSku}</div>}
+                        <div className="font-semibold text-[var(--h2-text-primary)]">{m.itemName || 'Article'}</div>
+                        {m.itemSku && (
+                          <div className="text-[11px] font-mono text-[var(--h2-text-muted)]">{m.itemSku}</div>
+                        )}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{m.siteCode || 'Dépôt central'}</td>
-                      <td className="py-3 px-4 text-slate-600 max-w-xs truncate">{m.reason}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="py-3 px-4 font-mono text-[var(--h2-text-secondary)]">
+                        {m.siteCode || 'Dépôt central'}
+                      </td>
+                      <td className="py-3 px-4 text-[var(--h2-text-secondary)] max-w-xs truncate">{m.reason}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[var(--h2-text-primary)]">
                         {m.movementType === 'in' ? '+' : m.movementType === 'out' ? '-' : '='}
                         {m.quantity}
                       </td>
@@ -508,10 +516,10 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
 
       {/* Tab 3: Commandes Fournisseurs */}
       {subTab === 'orders' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="h2-surface rounded-[var(--h2-radius-xl)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+              <thead className="bg-[var(--h2-surface-2)] border-b border-[var(--h2-border-subtle)] text-[var(--h2-text-muted)] uppercase tracking-wider text-[11px] font-semibold">
                 <tr>
                   <th className="py-3 px-4">N° Commande</th>
                   <th className="py-3 px-4">Fournisseur &amp; Détail</th>
@@ -521,41 +529,44 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
                   <th className="py-3 px-4">Statut</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--h2-border-subtle)]">
                 {supplierOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-400">
+                    <td colSpan={6} className="py-10 text-center text-[var(--h2-text-muted)]">
                       Aucun bon de commande fournisseur émis pour le moment.
                     </td>
                   </tr>
                 ) : (
                   supplierOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                    <tr key={order.id} className="hover:bg-[var(--h2-surface-2)] transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[var(--h2-text-primary)]">
                         <div>{order.orderNumber}</div>
-                        <div className="text-[10px] font-normal text-slate-400">{order.orderDate}</div>
+                        <div className="text-[10px] font-normal text-[var(--h2-text-muted)]">{order.orderDate}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900">{order.supplierName}</div>
-                        <div className="text-[11px] text-slate-500 max-w-xs truncate">
+                        <div className="font-semibold text-[var(--h2-text-primary)]">{order.supplierName}</div>
+                        <div className="text-[11px] text-[var(--h2-text-muted)] max-w-xs truncate">
                           {order.category} · {order.itemsSummary}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-600">{order.siteCode || 'Stock général'}</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-500">
+                      <td className="py-3.5 px-4 font-mono text-[var(--h2-text-secondary)]">
+                        {order.siteCode || 'Stock général'}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-[var(--h2-text-muted)]">
                         {order.expectedDeliveryDate || '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[var(--h2-accent-primary)]">
                         {order.amount.toLocaleString('fr-FR')} FCFA
                       </td>
                       <td className="py-3.5 px-4">
                         <select
                           value={order.status}
                           disabled={!canWriteOrders}
+                          aria-label={`Statut commande ${order.orderNumber}`}
                           onChange={(e) =>
                             onUpdateSupplierOrderStatus(order.id, e.target.value as SupplierOrderStatus)
                           }
-                          className="text-[11px] font-semibold rounded-md border border-slate-200 bg-white py-1 px-2 focus:outline-none cursor-pointer disabled:opacity-60"
+                          className="h2-focus-ring text-[11px] font-semibold rounded-[var(--h2-radius-sm)] border border-[var(--h2-border-subtle)] bg-[var(--h2-surface-2)] text-[var(--h2-text-primary)] py-1.5 px-2.5 cursor-pointer disabled:opacity-60"
                         >
                           <option value="draft">Brouillon</option>
                           <option value="ordered">Commandée</option>
@@ -574,442 +585,277 @@ export const LogisticsView: React.FC<LogisticsViewProps> = ({
       )}
 
       {/* Modal: New Inventory Item */}
-      {showItemModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 p-6 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-base font-bold text-slate-900">Ajouter un Article au Stock</h3>
-              <button
-                type="button"
-                onClick={() => setShowItemModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <CommandModal
+        isOpen={showItemModal}
+        onClose={() => setShowItemModal(false)}
+        size="md"
+        title="Ajouter un Article au Stock"
+        description="Référencement matériel en dépôt central ou chantier"
+      >
+        <form onSubmit={handleCreateItem} className="space-y-4">
+          {formError && <H2AlertBanner tone="critical" title="Validation impossible" message={formError} />}
 
-            <form onSubmit={handleCreateItem} className="space-y-3.5 text-xs">
-              {formError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                  {formError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Code SKU *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    placeholder="Ex: PVC-125-6M"
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Catégorie *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={itemCategory}
-                    onChange={(e) => setItemCategory(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Désignation du matériel *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  placeholder="Ex: Tube PVC pression Ø125mm PN16 (6m)"
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Stock initial *
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={quantityOnHand}
-                    onChange={(e) => setQuantityOnHand(Number(e.target.value))}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Unité *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={itemUnit}
-                    onChange={(e) => setItemUnit(e.target.value)}
-                    placeholder="barre, mètre, kit..."
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Seuil d&apos;alerte *
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={minThreshold}
-                    onChange={(e) => setMinThreshold(Number(e.target.value))}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Coût unitaire (FCFA)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={unitCost}
-                    onChange={(e) => setUnitCost(Number(e.target.value))}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Lieu de stockage
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={warehouseLocation}
-                    onChange={(e) => setWarehouseLocation(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowItemModal(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-semibold cursor-pointer"
-                >
-                  {submitting ? 'Enregistrement...' : 'Ajouter en Stock'}
-                </button>
-              </div>
-            </form>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <H2Input
+              label="Code SKU"
+              type="text"
+              required
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              placeholder="Ex: PVC-125-6M"
+              className="font-mono"
+            />
+            <H2Input
+              label="Catégorie"
+              type="text"
+              required
+              value={itemCategory}
+              onChange={(e) => setItemCategory(e.target.value)}
+            />
           </div>
-        </div>
-      )}
+
+          <H2Input
+            label="Désignation du matériel"
+            type="text"
+            required
+            value={itemName}
+            onChange={(e) => setItemName(e.target.value)}
+            placeholder="Ex: Tube PVC pression Ø125mm PN16 (6m)"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <H2Input
+              label="Stock initial"
+              type="number"
+              min={0}
+              required
+              value={quantityOnHand}
+              onChange={(e) => setQuantityOnHand(Number(e.target.value))}
+              className="font-mono"
+            />
+            <H2Input
+              label="Unité"
+              type="text"
+              required
+              value={itemUnit}
+              onChange={(e) => setItemUnit(e.target.value)}
+              placeholder="barre, mètre, kit..."
+            />
+            <H2Input
+              label="Seuil d'alerte"
+              type="number"
+              min={0}
+              required
+              value={minThreshold}
+              onChange={(e) => setMinThreshold(Number(e.target.value))}
+              className="font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <H2Input
+              label="Coût unitaire (FCFA)"
+              type="number"
+              min={0}
+              value={unitCost}
+              onChange={(e) => setUnitCost(Number(e.target.value))}
+              className="font-mono"
+            />
+            <H2Input
+              label="Lieu de stockage"
+              type="text"
+              required
+              value={warehouseLocation}
+              onChange={(e) => setWarehouseLocation(e.target.value)}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <ActionButton type="button" variant="secondary" size="sm" onClick={() => setShowItemModal(false)}>
+              Annuler
+            </ActionButton>
+            <ActionButton type="submit" variant="primary" size="sm" loading={submitting}>
+              Ajouter en Stock
+            </ActionButton>
+          </div>
+        </form>
+      </CommandModal>
 
       {/* Modal: Record Stock Movement */}
-      {showMovementModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 p-6 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-base font-bold text-slate-900">Enregistrer un Mouvement de Stock</h3>
-              <button
-                type="button"
-                onClick={() => setShowMovementModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <CommandModal
+        isOpen={showMovementModal}
+        onClose={() => setShowMovementModal(false)}
+        size="sm"
+        title="Enregistrer un Mouvement de Stock"
+        description="Entrée réapprovisionnement, sortie chantier ou ajustement"
+      >
+        {inventoryItems.length === 0 ? (
+          <div className="p-4 text-center space-y-4 text-xs text-[var(--h2-text-secondary)]">
+            <p>Créez d&apos;abord au moins un article dans le catalogue de stock.</p>
+            <ActionButton variant="secondary" size="sm" onClick={() => setShowMovementModal(false)}>
+              Fermer
+            </ActionButton>
+          </div>
+        ) : (
+          <form onSubmit={handleCreateMovement} className="space-y-4">
+            {formError && <H2AlertBanner tone="critical" title="Mouvement refusé" message={formError} />}
+
+            <H2Select
+              label="Article"
+              required
+              value={movItemId}
+              onChange={(e) => setMovItemId(e.target.value)}
+              options={inventoryItems.map((i) => ({
+                value: i.id,
+                label: `${i.sku} · ${i.name} (Dispo: ${i.quantityOnHand} ${i.unit})`,
+              }))}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <H2Select
+                label="Type de mouvement"
+                required
+                value={movType}
+                onChange={(e) => setMovType(e.target.value as StockMovementType)}
+                options={[
+                  { value: 'out', label: 'Sortie chantier (-)' },
+                  { value: 'in', label: 'Entrée réappro (+)' },
+                  { value: 'adjustment', label: 'Ajustement inventaire (=)' },
+                ]}
+              />
+              <H2Input
+                label="Quantité"
+                type="number"
+                min={0.01}
+                step="any"
+                required
+                value={movQty}
+                onChange={(e) => setMovQty(Number(e.target.value))}
+                className="font-mono"
+              />
             </div>
 
-            {inventoryItems.length === 0 ? (
-              <div className="p-4 text-center space-y-3 text-xs text-slate-600">
-                <p>Créez d&apos;abord au moins un article dans le catalogue de stock.</p>
-                <button
-                  type="button"
-                  onClick={() => setShowMovementModal(false)}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-lg font-semibold cursor-pointer"
-                >
-                  Fermer
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleCreateMovement} className="space-y-3.5 text-xs">
-                {formError && (
-                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                    {formError}
-                  </div>
-                )}
+            <H2Select
+              label="Chantier Destinataire (Optionnel)"
+              value={movSiteId}
+              onChange={(e) => setMovSiteId(e.target.value)}
+              options={[
+                { value: '', label: 'Dépôt central / Hors chantier' },
+                ...sites.map((s) => ({ value: s.id, label: `${s.code} - ${s.name}` })),
+              ]}
+            />
 
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Article *
-                  </label>
-                  <select
-                    value={movItemId}
-                    onChange={(e) => setMovItemId(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    {inventoryItems.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.sku} · {i.name} (Dispo: {i.quantityOnHand} {i.unit})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <H2Input
+              label="Motif / Bon de sortie"
+              type="text"
+              required
+              value={movReason}
+              onChange={(e) => setMovReason(e.target.value)}
+              placeholder="Ex: Dotation tubage chantier Kayar..."
+            />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Type de mouvement *
-                    </label>
-                    <select
-                      value={movType}
-                      onChange={(e) => setMovType(e.target.value as StockMovementType)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                    >
-                      <option value="out">Sortie chantier (-)</option>
-                      <option value="in">Entrée réappro (+)</option>
-                      <option value="adjustment">Ajustement inventaire (=)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Quantité *
-                    </label>
-                    <input
-                      type="number"
-                      min={0.01}
-                      step="any"
-                      required
-                      value={movQty}
-                      onChange={(e) => setMovQty(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Chantier Destinataire (Optionnel)
-                  </label>
-                  <select
-                    value={movSiteId}
-                    onChange={(e) => setMovSiteId(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    <option value="">Dépôt central / Hors chantier</option>
-                    {sites.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} - {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Motif / Bon de sortie *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={movReason}
-                    onChange={(e) => setMovReason(e.target.value)}
-                    placeholder="Ex: Dotation tubage chantier Kayar..."
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowMovementModal(false)}
-                    className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-semibold cursor-pointer"
-                  >
-                    {submitting ? 'Validation...' : 'Valider le Mouvement'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+            <div className="flex justify-end gap-2 pt-2">
+              <ActionButton type="button" variant="secondary" size="sm" onClick={() => setShowMovementModal(false)}>
+                Annuler
+              </ActionButton>
+              <ActionButton type="submit" variant="primary" size="sm" loading={submitting}>
+                Valider le Mouvement
+              </ActionButton>
+            </div>
+          </form>
+        )}
+      </CommandModal>
 
       {/* Modal: New Supplier Order */}
-      {showOrderModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 p-6 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-base font-bold text-slate-900">Nouvelle Commande Fournisseur</h3>
-              <button
-                type="button"
-                onClick={() => setShowOrderModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <CommandModal
+        isOpen={showOrderModal}
+        onClose={() => setShowOrderModal(false)}
+        size="md"
+        title="Nouvelle Commande Fournisseur"
+        description="Émission d'un bon de commande lié au réseau partenaires"
+      >
+        {partners.length === 0 ? (
+          <div className="p-4 text-center space-y-4 text-xs text-[var(--h2-text-secondary)]">
+            <p>
+              Enregistrez d&apos;abord un fournisseur dans le module <strong>Réseau Partenaires</strong>.
+            </p>
+            <ActionButton variant="secondary" size="sm" onClick={() => setShowOrderModal(false)}>
+              Compris
+            </ActionButton>
+          </div>
+        ) : (
+          <form onSubmit={handleCreateOrder} className="space-y-4">
+            {formError && <H2AlertBanner tone="critical" title="Commande invalide" message={formError} />}
+
+            <H2Select
+              label="Fournisseur Partenaire"
+              required
+              value={orderPartnerId}
+              onChange={(e) => setOrderPartnerId(e.target.value)}
+              options={partners.map((pt) => ({
+                value: pt.id,
+                label: `${pt.companyName} (${pt.region})`,
+              }))}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <H2Input
+                label="Catégorie"
+                type="text"
+                required
+                value={orderCategory}
+                onChange={(e) => setOrderCategory(e.target.value)}
+              />
+              <H2Select
+                label="Chantier Lié"
+                value={orderSiteId}
+                onChange={(e) => setOrderSiteId(e.target.value)}
+                options={[
+                  { value: '', label: 'Stock dépôt central' },
+                  ...sites.map((s) => ({ value: s.id, label: `${s.code} - ${s.locality}` })),
+                ]}
+              />
             </div>
 
-            {partners.length === 0 ? (
-              <div className="p-4 text-center space-y-3 text-xs text-slate-600">
-                <p>
-                  Enregistrez d&apos;abord un fournisseur dans le module <strong>Réseau Partenaires</strong>.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowOrderModal(false)}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-lg font-semibold cursor-pointer"
-                >
-                  Compris
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleCreateOrder} className="space-y-3.5 text-xs">
-                {formError && (
-                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">
-                    {formError}
-                  </div>
-                )}
+            <H2Textarea
+              label="Détail de la commande"
+              rows={2}
+              required
+              value={orderSummary}
+              onChange={(e) => setOrderSummary(e.target.value)}
+              placeholder="Ex: 15 barres PVC Ø125 + 1 pompe immergée 2.2 kW + 6 panneaux 550W"
+            />
 
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Fournisseur Partenaire *
-                  </label>
-                  <select
-                    value={orderPartnerId}
-                    onChange={(e) => setOrderPartnerId(e.target.value)}
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    {partners.map((pt) => (
-                      <option key={pt.id} value={pt.id}>
-                        {pt.companyName} ({pt.region})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <H2Input
+                label="Montant TTC (FCFA)"
+                type="number"
+                min={0}
+                required
+                value={orderAmount}
+                onChange={(e) => setOrderAmount(Number(e.target.value))}
+                className="font-mono"
+              />
+              <H2Input
+                label="Livraison souhaitée"
+                type="date"
+                value={orderExpectedDate}
+                onChange={(e) => setOrderExpectedDate(e.target.value)}
+                className="font-mono"
+              />
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Catégorie *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={orderCategory}
-                      onChange={(e) => setOrderCategory(e.target.value)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Chantier Lié
-                    </label>
-                    <select
-                      value={orderSiteId}
-                      onChange={(e) => setOrderSiteId(e.target.value)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                    >
-                      <option value="">Stock dépôt central</option>
-                      {sites.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.code} - {s.locality}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Détail de la commande *
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={orderSummary}
-                    onChange={(e) => setOrderSummary(e.target.value)}
-                    placeholder="Ex: 15 barres PVC Ø125 + 1 pompe immergée 2.2 kW + 6 panneaux 550W"
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Montant TTC (FCFA) *
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      required
-                      value={orderAmount}
-                      onChange={(e) => setOrderAmount(Number(e.target.value))}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Livraison souhaitée
-                    </label>
-                    <input
-                      type="date"
-                      value={orderExpectedDate}
-                      onChange={(e) => setOrderExpectedDate(e.target.value)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowOrderModal(false)}
-                    className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-semibold cursor-pointer"
-                  >
-                    {submitting ? 'Création...' : 'Créer le Bon'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+            <div className="flex justify-end gap-2 pt-2">
+              <ActionButton type="button" variant="secondary" size="sm" onClick={() => setShowOrderModal(false)}>
+                Annuler
+              </ActionButton>
+              <ActionButton type="submit" variant="primary" size="sm" loading={submitting}>
+                Créer le Bon
+              </ActionButton>
+            </div>
+          </form>
+        )}
+      </CommandModal>
     </div>
   );
 };
