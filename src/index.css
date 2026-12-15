@@ -1,4 +1,140 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   HYDROGEN 2037 — DESIGN SYSTEM TOKENS
+   Thèmes : CRYSTAL LIGHT (:root) & NEURAL DARK (.dark)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --h2-font-display: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  --h2-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --h2-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* CRYSTAL LIGHT — Surfaces & Canvas */
+  --h2-bg-canvas: #f4f8fc;
+  --h2-bg-ambient: radial-gradient(circle at 12% 8%, rgba(3, 105, 161, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(8, 145, 178, 0.07), transparent 38%);
+  --h2-surface-1: #ffffff;
+  --h2-surface-2: #eaf1f8;
+  --h2-surface-3: #dce7f3;
+  --h2-glass-bg: rgba(255, 255, 255, 0.78);
+  --h2-glass-border: rgba(10, 22, 40, 0.10);
+
+  /* Text Hierarchy (WCAG AA >= 4.5:1) */
+  --h2-text-primary: #0a1628;
+  --h2-text-secondary: #334e68;
+  --h2-text-muted: #4b6580;
+
+  /* Borders & Hairlines */
+  --h2-border-subtle: rgba(10, 22, 40, 0.10);
+  --h2-border-strong: rgba(10, 22, 40, 0.20);
+
+  /* Brand & Technological Accents */
+  --h2-accent-primary: #0369a1;
+  --h2-accent-primary-hover: #075985;
+  --h2-accent-ink: #ffffff;
+  --h2-accent-cyan: #0891b2;
+  --h2-accent-turquoise: #0d9488;
+  --h2-accent-violet: #6d28d9;
+  --h2-accent-soft: rgba(3, 105, 161, 0.10);
+  --h2-accent-glow: rgba(3, 105, 161, 0.16);
+  --h2-focus-ring: #0369a1;
+
+  /* Semantic Status (always paired with explicit labels & icons) */
+  --h2-status-nominal: #047857;
+  --h2-status-nominal-bg: rgba(4, 120, 87, 0.10);
+  --h2-status-nominal-border: rgba(4, 120, 87, 0.25);
+
+  --h2-status-warning: #b45309;
+  --h2-status-warning-bg: rgba(180, 83, 9, 0.10);
+  --h2-status-warning-border: rgba(180, 83, 9, 0.25);
+
+  --h2-status-critical: #b91c1c;
+  --h2-status-critical-bg: rgba(185, 28, 28, 0.10);
+  --h2-status-critical-border: rgba(185, 28, 28, 0.25);
+
+  --h2-status-info: #0369a1;
+  --h2-status-info-bg: rgba(3, 105, 161, 0.10);
+  --h2-status-info-border: rgba(3, 105, 161, 0.25);
+
+  --h2-status-neutral: #334e68;
+  --h2-status-neutral-bg: rgba(51, 78, 104, 0.08);
+  --h2-status-neutral-border: rgba(51, 78, 104, 0.20);
+
+  /* Elevation & Radii */
+  --h2-shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.05);
+  --h2-shadow-md: 0 10px 28px -8px rgba(10, 22, 40, 0.10), 0 2px 8px -2px rgba(10, 22, 40, 0.05);
+  --h2-shadow-glow: 0 0 0 1px var(--h2-glass-border), 0 12px 32px -10px var(--h2-accent-glow);
+  --h2-radius-sm: 0.5rem;
+  --h2-radius-md: 0.75rem;
+  --h2-radius-lg: 1rem;
+  --h2-radius-xl: 1.25rem;
+  --h2-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* NEURAL DARK — Abyssal Blue, Graphite, Electric Cyan, Turquoise & Holographic Violet */
+  --h2-bg-canvas: #040b14;
+  --h2-bg-ambient: radial-gradient(circle at 14% 10%, rgba(34, 211, 238, 0.12), transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(167, 139, 250, 0.11), transparent 42%);
+  --h2-surface-1: #0a1626;
+  --h2-surface-2: #102036;
+  --h2-surface-3: #162b47;
+  --h2-glass-bg: rgba(10, 22, 38, 0.78);
+  --h2-glass-border: rgba(56, 189, 248, 0.20);
+
+  /* Text Hierarchy (WCAG AA >= 4.5:1 on #040B14 / #0A1626) */
+  --h2-text-primary: #f0f7ff;
+  --h2-text-secondary: #bfd1e5;
+  --h2-text-muted: #8aa4c2;
+
+  /* Borders & Hairlines */
+  --h2-border-subtle: rgba(148, 184, 224, 0.14);
+  --h2-border-strong: rgba(56, 189, 248, 0.32);
+
+  /* Brand & Technological Accents */
+  --h2-accent-primary: #22d3ee;
+  --h2-accent-primary-hover: #06b6d4;
+  --h2-accent-ink: #03131f;
+  --h2-accent-cyan: #38bdf8;
+  --h2-accent-turquoise: #2dd4bf;
+  --h2-accent-violet: #a78bfa;
+  --h2-accent-soft: rgba(34, 211, 238, 0.13);
+  --h2-accent-glow: rgba(34, 211, 238, 0.22);
+  --h2-focus-ring: #22d3ee;
+
+  /* Semantic Status (WCAG AA on dark surfaces) */
+  --h2-status-nominal: #34d399;
+  --h2-status-nominal-bg: rgba(16, 185, 129, 0.14);
+  --h2-status-nominal-border: rgba(52, 211, 153, 0.30);
+
+  --h2-status-warning: #fbbf24;
+  --h2-status-warning-bg: rgba(245, 158, 11, 0.14);
+  --h2-status-warning-border: rgba(251, 191, 36, 0.30);
+
+  --h2-status-critical: #f87171;
+  --h2-status-critical-bg: rgba(239, 68, 68, 0.14);
+  --h2-status-critical-border: rgba(248, 113, 113, 0.30);
+
+  --h2-status-info: #38bdf8;
+  --h2-status-info-bg: rgba(56, 189, 248, 0.14);
+  --h2-status-info-border: rgba(56, 189, 248, 0.30);
+
+  --h2-status-neutral: #bfd1e5;
+  --h2-status-neutral-bg: rgba(148, 184, 224, 0.12);
+  --h2-status-neutral-border: rgba(148, 184, 224, 0.24);
+
+  /* Elevation & Radii */
+  --h2-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --h2-shadow-md: 0 16px 36px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.10);
+  --h2-shadow-glow: 0 0 0 1px var(--h2-glass-border), 0 14px 36px -12px var(--h2-accent-glow);
+}
 
 @layer base {
   html {
@@ -8,12 +144,58 @@
   }
 
   body {
-    @apply font-['Plus_Jakarta_Sans',sans-serif] text-slate-800 bg-slate-50 selection:bg-teal-500 selection:text-white;
+    font-family: var(--h2-font-sans);
+    background-color: var(--h2-bg-canvas);
+    color: var(--h2-text-primary);
     overflow-x: clip;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
     -webkit-tap-highlight-color: transparent;
   }
+
+  body ::selection {
+    background-color: var(--h2-accent-primary);
+    color: var(--h2-accent-ink);
+  }
+}
+
+/* Utilities Hydrogen 2037 (scopées aux composants du Design System) */
+.font-display {
+  font-family: var(--h2-font-display);
+}
+
+.h2-canvas {
+  background-color: var(--h2-bg-canvas);
+  background-image: var(--h2-bg-ambient);
+  color: var(--h2-text-primary);
+  font-family: var(--h2-font-sans);
+}
+
+.h2-surface {
+  background-color: var(--h2-surface-1);
+  border: 1px solid var(--h2-border-subtle);
+  box-shadow: var(--h2-shadow-sm);
+  color: var(--h2-text-primary);
+}
+
+.h2-glass {
+  background-color: var(--h2-glass-bg);
+  border: 1px solid var(--h2-glass-border);
+  box-shadow: var(--h2-shadow-md);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.h2-focus-ring:focus-visible {
+  outline: 2px solid var(--h2-focus-ring);
+  outline-offset: 2px;
+}
+
+.h2-grid-backdrop {
+  background-image:
+    linear-gradient(to right, var(--h2-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--h2-border-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -37,10 +219,19 @@
   .print-only {
     display: block !important;
   }
+  html,
+  html.dark,
+  body,
+  .h2-canvas,
+  .h2-surface,
+  .h2-glass {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
   body {
-    background: white !important;
-    color: black !important;
     padding: 0 !important;
   }
 }
-

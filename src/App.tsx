@@ -121,14 +121,53 @@ import { TeamAccessView } from './components/admin/TeamAccessView';
 import { AuditLogView } from './components/admin/AuditLogView';
 import { SettingsView } from './components/admin/SettingsView';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { HydrogenPreviewPage } from './components/ui/HydrogenPreviewPage';
+
+function isHydrogenPreviewUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('preview') === 'hydrogen-ds' || window.location.hash === '#hydrogen-2037';
+}
 
 export default function App() {
   // Navigation State
   const [currentView, setCurrentView] = useState<'public' | 'admin'>('public');
+  const [previewDsOpen, setPreviewDsOpen] = useState<boolean>(() => isHydrogenPreviewUrl());
   const [publicActiveSection, setPublicActiveSection] = useState<string>('home');
   const [adminTab, setAdminTab] = useState<AdminTabId>('dashboard');
   const [isQuoteCalculatorOpen, setIsQuoteCalculatorOpen] = useState<boolean>(false);
   const [legalModalType, setLegalModalType] = useState<'mentions' | 'privacy' | null>(null);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      setPreviewDsOpen(isHydrogenPreviewUrl());
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
+  }, []);
+
+  const openHydrogenPreview = () => {
+    setPreviewDsOpen(true);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('preview', 'hydrogen-ds');
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
+  const closeHydrogenPreview = () => {
+    setPreviewDsOpen(false);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('preview');
+      if (url.hash === '#hydrogen-2037') url.hash = '';
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
 
   // Supabase Auth State
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
@@ -1335,9 +1374,49 @@ export default function App() {
   };
 
   const isAdminAuthorized = !isSupabaseConfigured || Boolean(authenticatedUserId && currentProfile && currentProfile.isActive);
+  const canAccessPreview =
+    import.meta.env.DEV ||
+    (Boolean(authenticatedUserId && currentProfile && currentProfile.isActive) &&
+      canAccessTab(activeProfile.role, 'settings'));
+
+  if (previewDsOpen) {
+    if (canAccessPreview) {
+      return (
+        <div className="h2-canvas min-h-dvh flex flex-col">
+          <HydrogenPreviewPage onExit={closeHydrogenPreview} />
+          <OfflineIndicator />
+        </div>
+      );
+    }
+
+    if (!isAdminAuthorized) {
+      return (
+        <div className="h2-canvas min-h-dvh flex flex-col">
+          <AdminAuthGate
+            loading={authLoading}
+            authenticatedEmail={authenticatedEmail}
+            profile={currentProfile}
+            authError={authError}
+            onRefreshProfile={() => hydrateWorkspace(authenticatedUserId, authenticatedEmail)}
+            onSignOut={handleSignOut}
+            onExitToPublic={closeHydrogenPreview}
+          />
+          <OfflineIndicator />
+        </div>
+      );
+    }
+  }
+
+  const isUnmigratedErpActive = currentView === 'admin' && isAdminAuthorized;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-white">
+    <div
+      className={
+        isUnmigratedErpActive
+          ? 'min-h-dvh flex flex-col bg-slate-100 text-slate-900'
+          : 'h2-canvas min-h-dvh flex flex-col'
+      }
+    >
       {currentView === 'public' ? (
         <>
           <Navbar
@@ -1553,6 +1632,27 @@ export default function App() {
         onClose={() => setLegalModalType(null)}
         settings={settings}
       />
+
+      {import.meta.env.DEV && (
+        <aside
+          aria-label="Aperçu du Design System HYDROGEN 2037"
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-40 no-print"
+        >
+          <button
+            type="button"
+            onClick={openHydrogenPreview}
+            style={{
+              backgroundColor: 'var(--h2-surface-1)',
+              color: 'var(--h2-accent-primary)',
+              borderColor: 'var(--h2-border-strong)',
+              boxShadow: 'var(--h2-shadow-md)',
+            }}
+            className="h2-focus-ring inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold border backdrop-blur-xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Design System 2037</span>
+          </button>
+        </aside>
+      )}
 
       <OfflineIndicator />
     </div>

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   Lock,
   ArrowLeft,
@@ -11,13 +11,12 @@ import {
   EyeOff,
   RefreshCw,
   LogOut,
-  ShieldAlert,
   UserPlus,
-  CheckCircle2,
 } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { UserProfile } from '../../types';
 import { IMAGES } from '../../assets/images';
+import { ActionButton, H2AlertBanner, H2Input, ThemeSwitcher } from '../ui';
 
 interface AdminAuthGateProps {
   loading: boolean;
@@ -48,6 +47,10 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [signupNotice, setSignupNotice] = useState<string | null>(null);
+
+  const loginPasswordId = useId();
+  const signupPasswordId = useId();
+  const signupConfirmId = useId();
 
   const switchMode = (mode: 'signin' | 'signup') => {
     setAuthMode(mode);
@@ -131,102 +134,112 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
   };
 
   return (
-    <div className="min-h-dvh bg-slate-900 flex flex-col justify-center items-center p-4 font-['Plus_Jakarta_Sans',sans-serif]">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+    <div className="h2-canvas h2-grid-backdrop min-h-dvh flex flex-col justify-center items-center p-4 sm:p-6">
+      <div className="h2-glass w-full max-w-md rounded-[var(--h2-radius-xl)] shadow-[var(--h2-shadow-glow)] p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--h2-border-subtle)] pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={IMAGES.brandLogoMark}
-              alt="Logo Adama Touré ERP"
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 object-contain shrink-0"
-            />
+            <div className="w-10 h-10 rounded-[var(--h2-radius-md)] bg-white p-1 border border-[var(--h2-border-subtle)] flex items-center justify-center shrink-0">
+              <img
+                src={IMAGES.brandLogoMark}
+                alt="Logo Adama Touré ERP"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
+            </div>
             <div className="min-w-0">
-              <div className="font-bold text-slate-900 text-sm truncate">
-                Adama Touré <span className="text-teal-600">ERP</span>
+              <div className="font-display font-bold text-[var(--h2-text-primary)] text-sm truncate">
+                Adama Touré <span className="text-[var(--h2-accent-primary)]">ERP</span>
               </div>
-              <div className="text-[11px] text-slate-500">Accès Opérationnel Sécurisé</div>
+              <div className="text-[11px] text-[var(--h2-text-muted)] truncate">
+                Accès Opérationnel Sécurisé
+              </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onExitToPublic}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Site</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeSwitcher variant="cycle" />
+            <button
+              type="button"
+              onClick={onExitToPublic}
+              className="h2-focus-ring inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-[var(--h2-radius-md)] text-xs font-semibold text-[var(--h2-text-secondary)] hover:text-[var(--h2-text-primary)] hover:bg-[var(--h2-surface-2)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Site</span>
+            </button>
+          </div>
         </div>
 
         {loading ? (
-          <div className="py-10 text-center space-y-3 text-xs text-slate-600">
-            <RefreshCw className="w-6 h-6 text-teal-600 animate-spin mx-auto" />
+          <div className="py-10 text-center space-y-3 text-xs text-[var(--h2-text-secondary)]" role="status">
+            <RefreshCw className="w-6 h-6 text-[var(--h2-accent-primary)] animate-spin mx-auto" aria-hidden="true" />
             <div>Vérification de votre session et de vos autorisations...</div>
           </div>
         ) : authenticatedEmail ? (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
-              <div className="flex items-center gap-2 font-bold">
-                <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  {profile && !profile.isActive
-                    ? 'Compte en attente d’activation par la Direction'
-                    : 'Profil ERP introuvable ou accès non activé'}
-                </span>
-              </div>
-              <p className="text-amber-800 leading-relaxed">
-                Vous êtes connecté avec <strong>{authenticatedEmail}</strong>, mais ce profil n&apos;est pas encore activé. La Direction Générale doit vous attribuer un rôle et activer votre accès dans l&apos;onglet <strong>Équipe &amp; Accès</strong>.
-              </p>
-            </div>
+            <H2AlertBanner
+              tone="warning"
+              title={
+                profile && !profile.isActive
+                  ? 'Compte en attente d’activation par la Direction'
+                  : 'Profil ERP introuvable ou accès non activé'
+              }
+              message={`Vous êtes connecté avec ${authenticatedEmail}, mais ce profil n'est pas encore activé. La Direction Générale doit vous attribuer un rôle et activer votre accès dans l'onglet Équipe & Accès.`}
+            />
 
             {authError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                {authError}
-              </div>
+              <H2AlertBanner tone="critical" title="Erreur d'authentification" message={authError} />
             )}
 
             <div className="flex flex-col sm:flex-row gap-2.5">
-              <button
+              <ActionButton
                 type="button"
+                variant="primary"
                 onClick={onRefreshProfile}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
+                className="flex-1"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Vérifier l&apos;activation</span>
-              </button>
-              <button
+                Vérifier l&apos;activation
+              </ActionButton>
+              <ActionButton
                 type="button"
+                variant="secondary"
                 onClick={onSignOut}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold cursor-pointer"
+                icon={<LogOut className="w-3.5 h-3.5" />}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Se déconnecter</span>
-              </button>
+                Se déconnecter
+              </ActionButton>
             </div>
           </div>
         ) : (
           <div className="space-y-5 text-xs">
             {/* Mode Switch */}
-            <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div
+              role="tablist"
+              aria-label="Mode d'accès collaborateur"
+              className="grid grid-cols-2 gap-1 p-1 bg-[var(--h2-surface-2)] rounded-[var(--h2-radius-md)] border border-[var(--h2-border-subtle)]"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={authMode === 'signin'}
                 onClick={() => switchMode('signin')}
-                className={`py-2 px-3 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h2-focus-ring min-h-[38px] py-2 px-3 rounded-[calc(var(--h2-radius-md)-4px)] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   authMode === 'signin'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[var(--h2-surface-1)] text-[var(--h2-text-primary)] shadow-[var(--h2-shadow-sm)] border border-[var(--h2-border-subtle)]'
+                    : 'text-[var(--h2-text-muted)] hover:text-[var(--h2-text-primary)] border border-transparent'
                 }`}
               >
                 Connexion
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={authMode === 'signup'}
                 onClick={() => switchMode('signup')}
-                className={`py-2 px-3 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h2-focus-ring min-h-[38px] py-2 px-3 rounded-[calc(var(--h2-radius-md)-4px)] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   authMode === 'signup'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[var(--h2-surface-1)] text-[var(--h2-text-primary)] shadow-[var(--h2-shadow-sm)] border border-[var(--h2-border-subtle)]'
+                    : 'text-[var(--h2-text-muted)] hover:text-[var(--h2-text-primary)] border border-transparent'
                 }`}
               >
                 Créer un compte
@@ -236,181 +249,167 @@ export const AdminAuthGate: React.FC<AdminAuthGateProps> = ({
             {authMode === 'signin' ? (
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-1">
-                  <h1 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-teal-600" />
+                  <h1 className="font-display text-lg font-bold text-[var(--h2-text-primary)] flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-[var(--h2-accent-primary)]" aria-hidden="true" />
                     <span>Connexion Espace Pro</span>
                   </h1>
-                  <p className="text-slate-500">
+                  <p className="text-[var(--h2-text-secondary)] leading-relaxed">
                     Authentifiez-vous avec votre compte professionnel vérifié pour accéder aux chantiers, devis et finances.
                   </p>
                 </div>
 
                 {(formError || authError) && (
-                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium">
-                    {formError || authError}
-                  </div>
+                  <H2AlertBanner
+                    tone="critical"
+                    title="Connexion impossible"
+                    message={formError || authError || ''}
+                  />
                 )}
 
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Adresse email professionnelle
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nom@adamatoure-forage.sn"
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
-                  />
-                </div>
+                <H2Input
+                  label="Adresse email professionnelle"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nom@adamatoure-forage.sn"
+                />
 
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Mot de passe
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={loginPasswordId}
+                    className="block text-xs font-semibold text-[var(--h2-text-secondary)]"
+                  >
+                    Mot de passe <span className="text-[var(--h2-status-critical)]">*</span>
                   </label>
                   <div className="relative">
                     <input
+                      id={loginPasswordId}
                       type={showPassword ? 'text' : 'password'}
                       required
                       autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full p-2.5 pr-10 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
+                      className="h2-focus-ring w-full min-h-[42px] pl-3.5 pr-11 py-2 rounded-[var(--h2-radius-md)] bg-[var(--h2-surface-1)] text-sm text-[var(--h2-text-primary)] placeholder:text-[var(--h2-text-muted)] border border-[var(--h2-border-subtle)] hover:border-[var(--h2-border-strong)] transition-colors"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
+                      onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                      className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="h2-focus-ring absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[var(--h2-radius-sm)] text-[var(--h2-text-muted)] hover:text-[var(--h2-text-primary)] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-                <button
+                <ActionButton
                   type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-bold transition-colors cursor-pointer shadow-sm"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={submitting}
                 >
                   {submitting ? 'Connexion en cours...' : 'Accéder à l’ERP'}
-                </button>
+                </ActionButton>
               </form>
             ) : (
               <form onSubmit={handleSignUp} className="space-y-3.5">
                 <div className="space-y-1">
-                  <h1 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <UserPlus className="w-4 h-4 text-teal-600" />
+                  <h1 className="font-display text-lg font-bold text-[var(--h2-text-primary)] flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-[var(--h2-accent-primary)]" aria-hidden="true" />
                     <span>Inscription Collaborateur</span>
                   </h1>
-                  <p className="text-slate-500">
+                  <p className="text-[var(--h2-text-secondary)] leading-relaxed">
                     Créez votre accès personnel. Par sécurité, le compte reste bloqué jusqu&apos;à validation et attribution de rôle par la Direction Générale.
                   </p>
                 </div>
 
                 {(formError || authError) && (
-                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium">
-                    {formError || authError}
-                  </div>
+                  <H2AlertBanner
+                    tone="critical"
+                    title="Vérification requise"
+                    message={formError || authError || ''}
+                  />
                 )}
 
                 {signupNotice && (
-                  <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">{signupNotice}</span>
-                  </div>
+                  <H2AlertBanner
+                    tone="nominal"
+                    title="Demande enregistrée"
+                    message={signupNotice}
+                  />
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Nom complet *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ex: Moussa Diouf"
-                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Téléphone
-                    </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+221 77 000 00 00"
-                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Email professionnel *
-                  </label>
-                  <input
-                    type="email"
+                  <H2Input
+                    label="Nom complet"
+                    type="text"
                     required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="prenom.nom@adamatoure-forage.sn"
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Ex: Moussa Diouf"
+                  />
+                  <H2Input
+                    label="Téléphone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+221 77 000 00 00"
+                    className="font-mono"
                   />
                 </div>
 
+                <H2Input
+                  label="Email professionnel"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="prenom.nom@adamatoure-forage.sn"
+                />
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Mot de passe (min. 8) *
-                    </label>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      minLength={8}
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Confirmer *
-                    </label>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      minLength={8}
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs"
-                    />
-                  </div>
+                  <H2Input
+                    id={signupPasswordId}
+                    label="Mot de passe (min. 8)"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                  />
+                  <H2Input
+                    id={signupConfirmId}
+                    label="Confirmer"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                  />
                 </div>
 
-                <button
+                <ActionButton
                   type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg font-bold transition-colors cursor-pointer shadow-sm"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={submitting}
                 >
                   {submitting ? 'Enregistrement...' : 'Créer ma demande d’accès'}
-                </button>
+                </ActionButton>
               </form>
             )}
 
-            <p className="text-[11px] text-slate-400 text-center leading-relaxed">
+            <p className="text-[11px] text-[var(--h2-text-muted)] text-center leading-relaxed">
               Tout nouvel accès est soumis à validation et attribution de rôle par la Direction Générale.
             </p>
           </div>

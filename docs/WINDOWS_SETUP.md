@@ -56,9 +56,9 @@ Ce guide détaille pas à pas l'installation, la configuration et l'exécution l
 
    # Coordonnées officielles configurables
    VITE_COMPANY_NAME="Adama Touré Mini Forage & Solutions Hydrauliques"
-   VITE_COMPANY_PHONE="+221 77 345 67 89"
+   VITE_COMPANY_PHONE="+221 77 470 97 18"
    VITE_COMPANY_WHATSAPP="+221774709718"
-   VITE_COMPANY_EMAIL="contact@adamatoure-forage.sn"
+   VITE_COMPANY_EMAIL="issakamara958@gmail.com"
    ```
 
    *Remarque : Si les variables Supabase restent vides, l'application fonctionne immédiatement en mode local persistant sans aucune régression fonctionnelle.*

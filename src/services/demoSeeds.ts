@@ -32,7 +32,7 @@ export const DEMO_PROFILES: UserProfile[] = [
     name: 'Adama Touré (Démo)',
     email: 'adama.toure@adamatoure-forage.sn',
     role: 'director',
-    phone: '+221 77 345 67 89',
+    phone: '+221 77 470 97 18',
     title: 'Directeur Général & Fondateur',
     department: 'Direction Générale',
     isActive: true,
