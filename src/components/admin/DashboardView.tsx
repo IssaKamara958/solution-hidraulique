@@ -212,42 +212,48 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="space-y-4">
-            {sites.slice(0, 3).map((site) => {
-              const progressPercent = site.targetDepthM > 0 
-                ? Math.min(100, Math.round((site.drilledDepthM / site.targetDepthM) * 100))
-                : 0;
+            {sites.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                Aucun chantier actif enregistré pour le moment.
+              </div>
+            ) : (
+              sites.slice(0, 3).map((site) => {
+                const progressPercent = site.targetDepthM > 0
+                  ? Math.min(100, Math.round((site.drilledDepthM / site.targetDepthM) * 100))
+                  : 0;
 
-              return (
-                <div key={site.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                    <div>
-                      <span className="font-bold text-slate-900 text-sm">{site.name}</span>
-                      <div className="text-slate-500 mt-0.5">{site.locality} ({site.region}) · Client : {site.clientName}</div>
-                    </div>
-                    <span className="font-mono font-semibold text-slate-700 shrink-0">
-                      {site.drilledDepthM} m / {site.targetDepthM} m ({progressPercent}%)
-                    </span>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div 
-                      className="bg-teal-600 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Responsable : {site.supervisorName}</span>
-                    {site.flowRateM3h > 0 && (
-                      <span className="font-mono text-teal-700 font-semibold">
-                        Débit mesuré : {site.flowRateM3h} m³/h
+                return (
+                  <div key={site.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                      <div>
+                        <span className="font-bold text-slate-900 text-sm">{site.name}</span>
+                        <div className="text-slate-500 mt-0.5">{site.locality} ({site.region}) · Client : {site.clientName}</div>
+                      </div>
+                      <span className="font-mono font-semibold text-slate-700 shrink-0">
+                        {site.drilledDepthM} m / {site.targetDepthM} m ({progressPercent}%)
                       </span>
-                    )}
+                    </div>
+
+                    {/* Progress bar */}
+                    <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-teal-600 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Responsable : {site.supervisorName}</span>
+                      {site.flowRateM3h > 0 && (
+                        <span className="font-mono text-teal-700 font-semibold">
+                          Débit mesuré : {site.flowRateM3h} m³/h
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -265,24 +271,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
 
           <div className="space-y-3 pt-2">
-            {Object.entries(regionCounts).map(([reg, count], idx) => {
-              const maxVal = Math.max(...Object.values(regionCounts), 1);
-              const barWidth = Math.round((count / maxVal) * 100);
-              return (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-800">{reg}</span>
-                    <span className="font-mono text-slate-500 tabular-nums">{count} dossiers</span>
+            {Object.keys(regionCounts).length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                Aucune donnée régionale enregistrée pour le moment.
+              </div>
+            ) : (
+              Object.entries(regionCounts).map(([reg, count], idx) => {
+                const maxVal = Math.max(...Object.values(regionCounts), 1);
+                const barWidth = Math.round((count / maxVal) * 100);
+                return (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-slate-800">{reg}</span>
+                      <span className="font-mono text-slate-500 tabular-nums">{count} dossiers</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-slate-800 h-2 rounded-full"
+                        style={{ width: `${barWidth}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div 
-                      className="bg-slate-800 h-2 rounded-full"
-                      style={{ width: `${barWidth}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
           <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-500">
@@ -308,25 +320,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         <div className="divide-y divide-slate-100 text-xs">
-          {auditLogs.slice(0, 4).map((log) => (
-            <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <div className="font-semibold text-slate-900">{log.details}</div>
-                <div className="text-[11px] text-slate-500">
-                  Auteur : {log.userEmail} ({log.userRole}) · Entité : {log.entityType}
-                </div>
-              </div>
-              <span className="font-mono text-[11px] text-slate-400 shrink-0">
-                {new Date(log.timestamp).toLocaleDateString('fr-FR', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </span>
+          {auditLogs.length === 0 ? (
+            <div className="py-6 text-center text-slate-400">
+              Aucun événement enregistré dans le journal d&apos;audit pour le moment.
             </div>
-          ))}
+          ) : (
+            auditLogs.slice(0, 4).map((log) => (
+              <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-slate-900">{log.details}</div>
+                  <div className="text-[11px] text-slate-500">
+                    Auteur : {log.userEmail} ({log.userRole}) · Entité : {log.entityType}
+                  </div>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                  {new Date(log.timestamp).toLocaleDateString('fr-FR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

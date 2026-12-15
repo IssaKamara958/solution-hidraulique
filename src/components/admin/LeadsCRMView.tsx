@@ -4,35 +4,22 @@
  */
 
 import React, { useState } from 'react';
-import { Lead, Client, LeadStatus, WaterUse, EnergyType } from '../../types';
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  CheckCircle, 
-  ArrowRight, 
-  Clock, 
-  FilePlus, 
-  X 
-} from 'lucide-react';
-import { addAuditLog } from '../../services/store';
+import { Lead, Client, LeadStatus, WaterUse, EnergyType, UserRole } from '../../types';
+import { Search, Plus, CheckCircle, FilePlus, X } from 'lucide-react';
+import { hasPermission } from '../../services/permissions';
 
 interface LeadsCRMViewProps {
   leads: Lead[];
   clients: Client[];
-  onUpdateLeadStatus: (leadId: string, status: LeadStatus) => void;
-  onAddLead: (lead: Lead) => void;
-  onConvertToClient: (lead: Lead) => void;
+  onUpdateLeadStatus: (leadId: string, status: LeadStatus) => Promise<void> | void;
+  onAddLead: (lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'status'>) => Promise<void> | void;
+  onConvertToClient: (lead: Lead) => Promise<void> | void;
   onCreateQuoteForLead: (lead: Lead) => void;
-  currentRole: string;
+  currentRole: UserRole;
 }
 
 export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
   leads,
-  clients,
   onUpdateLeadStatus,
   onAddLead,
   onConvertToClient,
@@ -43,35 +30,39 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
 
+  const canWriteLeads = hasPermission(currentRole, 'leads:write');
+  const canConvertClient = hasPermission(currentRole, 'clients:write');
+  const canCreateQuote = hasPermission(currentRole, 'quotes:write');
+
   // Form states
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [region, setRegion] = useState('Thiès');
   const [locality, setLocality] = useState('');
-  const [waterUse, setWaterUse] = useState<WaterUse>('agriculture');
+  const [waterUse] = useState<WaterUse>('agriculture');
   const [depthM, setDepthM] = useState(35);
   const [energySource, setEnergySource] = useState<EnergyType>('solar');
   const [estimatedAmount, setEstimatedAmount] = useState(3500000);
   const [source, setSource] = useState<'website' | 'whatsapp' | 'referral' | 'partner' | 'direct'>('direct');
   const [notes, setNotes] = useState('');
 
-  const filteredLeads = leads.filter(lead => {
-    const matchesSearch = lead.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const filteredLeads = leads.filter((lead) => {
+    const matchesSearch =
+      lead.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.phone.includes(searchTerm) ||
       lead.locality.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.region.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
-  const handleCreateLead = (e: React.FormEvent) => {
+  const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) return;
+    if (!fullName.trim() || !phone.trim() || !canWriteLeads) return;
 
-    const newLead: Lead = {
-      id: `lead-${Date.now()}`,
+    await onAddLead({
       fullName: fullName.trim(),
       phone: phone.trim(),
       email: email.trim() || undefined,
@@ -82,25 +73,11 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
       energySource,
       requiresStorage: true,
       estimatedAmount: Number(estimatedAmount),
-      status: 'new',
       source,
       notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    onAddLead(newLead);
-    addAuditLog(
-      currentRole as any,
-      'commercial@adamatoure-forage.sn',
-      'LEAD_MANUAL_CREATED',
-      'Lead',
-      newLead.id,
-      `Création manuelle du prospect : ${newLead.fullName} (${newLead.region}, source: ${newLead.source}).`
-    );
+    });
 
     setShowAddModal(false);
-    // Reset form
     setFullName('');
     setPhone('');
     setEmail('');
@@ -108,20 +85,8 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
     setNotes('');
   };
 
-  const getStatusLabel = (status: LeadStatus) => {
-    switch (status) {
-      case 'new': return 'Nouveau prospect';
-      case 'contacted': return 'Contacté / Qualification';
-      case 'quoted': return 'Devis transmis';
-      case 'converted': return 'Converti en client';
-      case 'lost': return 'Projet sans suite';
-    }
-  };
-
   return (
     <div className="space-y-6">
-      
-      {/* Header and Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
@@ -132,13 +97,15 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-xs whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nouveau Prospect</span>
-        </button>
+        {canWriteLeads && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-xs whitespace-nowrap self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nouveau Prospect</span>
+          </button>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -154,7 +121,6 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
           />
         </div>
 
-        {/* Filter buttons */}
         <div className="flex items-center gap-1.5 text-xs overflow-x-auto max-w-full pb-0.5 sm:pb-0 sm:flex-wrap">
           {['all', 'new', 'contacted', 'quoted', 'converted', 'lost'].map((st) => (
             <button
@@ -190,14 +156,12 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
               {filteredLeads.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                    Aucun prospect ne correspond à vos critères de recherche.
+                    Aucun prospect enregistré pour le moment.
                   </td>
                 </tr>
               ) : (
                 filteredLeads.map((lead) => (
                   <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
-                    
-                    {/* Contact */}
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900 text-sm">{lead.fullName}</div>
                       <div className="flex items-center gap-2 text-slate-500 mt-0.5">
@@ -206,13 +170,13 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                       </div>
                     </td>
 
-                    {/* Location & Usage */}
                     <td className="py-3.5 px-4">
                       <div className="font-medium text-slate-800">{lead.locality}</div>
-                      <div className="text-slate-500 text-[11px]">{lead.region} · Usage : {lead.waterUse}</div>
+                      <div className="text-slate-500 text-[11px]">
+                        {lead.region} · Usage : {lead.waterUse}
+                      </div>
                     </td>
 
-                    {/* Depth & Energy */}
                     <td className="py-3.5 px-4">
                       <div className="font-mono font-semibold text-slate-800">{lead.estimatedDepthM} m</div>
                       <div className="text-slate-500 text-[11px]">
@@ -220,20 +184,19 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                       </div>
                     </td>
 
-                    {/* Estimated Amount */}
                     <td className="py-3.5 px-4 text-right">
                       <span className="font-mono font-bold text-slate-900 tabular-nums">
                         {lead.estimatedAmount.toLocaleString('fr-FR')} FCFA
                       </span>
                     </td>
 
-                    {/* Status & Source */}
                     <td className="py-3.5 px-4">
                       <div className="space-y-1">
                         <select
                           value={lead.status}
+                          disabled={!canWriteLeads}
                           onChange={(e) => onUpdateLeadStatus(lead.id, e.target.value as LeadStatus)}
-                          className="text-[11px] font-semibold rounded-md border border-slate-200 bg-white py-1 px-1.5 focus:outline-none cursor-pointer"
+                          className="text-[11px] font-semibold rounded-md border border-slate-200 bg-white py-1 px-1.5 focus:outline-none cursor-pointer disabled:opacity-60"
                         >
                           <option value="new">Nouveau prospect</option>
                           <option value="contacted">Contacté</option>
@@ -241,24 +204,23 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                           <option value="converted">Converti client</option>
                           <option value="lost">Sans suite</option>
                         </select>
-                        <div className="text-[10px] text-slate-400">
-                          Source : {lead.source}
-                        </div>
+                        <div className="text-[10px] text-slate-400">Source : {lead.source}</div>
                       </div>
                     </td>
 
-                    {/* Actions */}
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => onCreateQuoteForLead(lead)}
-                          title="Générer un devis chiffré officiel"
-                          className="p-1.5 text-teal-600 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
-                        >
-                          <FilePlus className="w-4 h-4" />
-                        </button>
-                        
-                        {lead.status !== 'converted' && (
+                        {canCreateQuote && (
+                          <button
+                            onClick={() => onCreateQuoteForLead(lead)}
+                            title="Générer un devis chiffré officiel"
+                            className="p-1.5 text-teal-600 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <FilePlus className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        {canConvertClient && lead.status !== 'converted' && (
                           <button
                             onClick={() => onConvertToClient(lead)}
                             title="Convertir en Client actif"
@@ -270,7 +232,6 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                         )}
                       </div>
                     </td>
-
                   </tr>
                 ))
               )}
@@ -375,6 +336,8 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                   </label>
                   <input
                     type="number"
+                    min={5}
+                    max={500}
                     value={depthM}
                     onChange={(e) => setDepthM(Number(e.target.value))}
                     className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
@@ -421,6 +384,7 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
                 </label>
                 <input
                   type="number"
+                  min={0}
                   value={estimatedAmount}
                   onChange={(e) => setEstimatedAmount(Number(e.target.value))}
                   className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
@@ -459,7 +423,6 @@ export const LeadsCRMView: React.FC<LeadsCRMViewProps> = ({
           </div>
         </div>
       )}
-
     </div>
   );
 };

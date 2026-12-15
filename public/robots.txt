@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://ais-dev-5edxebnvc3mt72tyii5le6-149636933501.europe-west2.run.app/sitemap.xml
+Sitemap: https://adama-tour-mini-forage-solutions-hydrauliques.ai.studio/sitemap.xml

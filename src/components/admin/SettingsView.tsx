@@ -4,16 +4,17 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { CompanySettings } from '../../types';
+import { CompanySettings, UserRole } from '../../types';
 import { Save, CheckCircle2, Database, RefreshCw, Download } from 'lucide-react';
-import { isSupabaseConfigured, checkSupabaseConnection } from '../../services/supabase';
-import { addAuditLog } from '../../services/store';
+import { checkSupabaseConnection } from '../../services/supabase';
+import { companySettingsSchema } from '../../services/validation';
+import { hasPermission } from '../../services/permissions';
 import { IMAGES } from '../../assets/images';
 
 interface SettingsViewProps {
   settings: CompanySettings;
-  onUpdateSettings: (newSettings: CompanySettings) => void;
-  currentRole: string;
+  onUpdateSettings: (newSettings: CompanySettings) => Promise<void> | void;
+  currentRole: UserRole;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -25,27 +26,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     setFormData(settings);
   }, [settings]);
+
+  const canWriteSettings = hasPermission(currentRole, 'settings:write');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [testingSupabase, setTestingSupabase] = useState(false);
   const [supabaseStatusMsg, setSupabaseStatusMsg] = useState<string | null>(null);
 
-  const handleChange = (field: keyof CompanySettings, value: any) => {
+  const handleChange = (field: keyof CompanySettings, value: string | number) => {
     setFormData({ ...formData, [field]: value });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateSettings(formData);
-    addAuditLog(
-      currentRole as any,
-      'direction@adamatoure-forage.sn',
-      'COMPANY_SETTINGS_UPDATED',
-      'CompanySettings',
-      'global',
-      `Mise à jour des coordonnées et paramètres d'entreprise (${formData.companyName}).`
-    );
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    if (!canWriteSettings) return;
+    setErrorMsg(null);
+
+    const parsed = companySettingsSchema.safeParse({
+      companyName: formData.companyName,
+      directorName: formData.directorName,
+      tagline: formData.tagline,
+      rccm: formData.rccm,
+      ninea: formData.ninea,
+      phone: formData.phone,
+      whatsapp: formData.whatsapp,
+      email: formData.email,
+      addressDakar: formData.addressDakar,
+      addressThies: formData.addressThies,
+      vatRatePercent: Number(formData.vatRatePercent),
+      bannerNotice: formData.bannerNotice,
+    });
+
+    if (!parsed.success) {
+      setErrorMsg(parsed.error.issues[0]?.message || 'Veuillez vérifier les paramètres saisis.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      await onUpdateSettings({ ...formData, ...parsed.data });
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCheckConnection = async () => {
@@ -57,12 +84,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Configuration & Paramètres de l'Entreprise
+            Configuration &amp; Paramètres de l&apos;Entreprise
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Personnalisation des coordonnées officielles, des bases opérationnelles et du raccordement base de données.
@@ -77,12 +103,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </div>
 
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+          {errorMsg}
+        </div>
+      )}
+
       <form onSubmit={handleSave} className="space-y-6 text-xs">
-        
         {/* Identité Légale */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
-            Identité Commerciale & Direction
+            Identité Commerciale &amp; Direction
           </h2>
 
           {/* Brand Logo Preview & Export */}
@@ -143,22 +174,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 required
+                disabled={!canWriteSettings}
                 value={formData.companyName}
                 onChange={(e) => handleChange('companyName', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
 
             <div>
               <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Nom du Dirigeant & Fondateur *
+                Nom du Dirigeant &amp; Fondateur *
               </label>
               <input
                 type="text"
                 required
+                disabled={!canWriteSettings}
                 value={formData.directorName}
                 onChange={(e) => handleChange('directorName', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -169,9 +202,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </label>
             <input
               type="text"
+              disabled={!canWriteSettings}
               value={formData.tagline}
               onChange={(e) => handleChange('tagline', e.target.value)}
-              className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+              className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
             />
           </div>
 
@@ -182,9 +216,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
+                disabled={!canWriteSettings}
                 value={formData.rccm}
                 onChange={(e) => handleChange('rccm', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono disabled:bg-slate-50"
               />
             </div>
 
@@ -194,9 +229,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
+                disabled={!canWriteSettings}
                 value={formData.ninea}
                 onChange={(e) => handleChange('ninea', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -205,7 +241,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Coordonnées & Bases Opérationnelles */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
-            Coordonnées Directes & Adresses au Sénégal
+            Coordonnées Directes &amp; Adresses au Sénégal
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -216,9 +252,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 required
+                disabled={!canWriteSettings}
                 value={formData.phone}
                 onChange={(e) => handleChange('phone', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
 
@@ -229,9 +266,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 required
+                disabled={!canWriteSettings}
                 value={formData.whatsapp}
                 onChange={(e) => handleChange('whatsapp', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
 
@@ -242,9 +280,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="email"
                 required
+                disabled={!canWriteSettings}
                 value={formData.email}
                 onChange={(e) => handleChange('email', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -256,9 +295,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
+                disabled={!canWriteSettings}
                 value={formData.addressDakar}
                 onChange={(e) => handleChange('addressDakar', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
 
@@ -268,9 +308,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="text"
+                disabled={!canWriteSettings}
                 value={formData.addressThies}
                 onChange={(e) => handleChange('addressThies', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -279,7 +320,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Facturation & Fiscalité */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
-            Paramètres de Devis & Fiscalité
+            Paramètres de Devis &amp; Fiscalité
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -301,21 +342,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
               <input
                 type="number"
+                min={0}
+                max={100}
+                disabled={!canWriteSettings}
                 value={formData.vatRatePercent}
                 onChange={(e) => handleChange('vatRatePercent', Number(e.target.value))}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono disabled:bg-slate-50"
               />
             </div>
 
             <div className="sm:col-span-1">
               <label className="block font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Bannière d'alerte publique
+                Bannière d&apos;alerte publique
               </label>
               <input
                 type="text"
+                disabled={!canWriteSettings}
                 value={formData.bannerNotice}
                 onChange={(e) => handleChange('bannerNotice', e.target.value)}
-                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -326,7 +371,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Database className="w-5 h-5 text-teal-600" />
-              <span>Base de Données & Supabase</span>
+              <span>Base de Données &amp; Supabase</span>
             </h2>
 
             <button
@@ -341,7 +386,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <p className="text-xs text-slate-600">
-            L'architecture de l'application prend en charge le raccordement direct avec une instance Supabase Cloud via les clés <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code>. En l'absence de clés distantes, l'application fonctionne de manière autonome et persistante.
+            L&apos;application est raccordée à PostgreSQL, Auth et Storage via les variables d&apos;environnement configurées côté déploiement.
           </p>
 
           {supabaseStatusMsg && (
@@ -352,18 +397,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Submit */}
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-sm"
-          >
-            <Save className="w-4 h-4" />
-            <span>Enregistrer les Paramètres d'Entreprise</span>
-          </button>
-        </div>
-
+        {canWriteSettings && (
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-sm"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Enregistrement...' : "Enregistrer les Paramètres d'Entreprise"}</span>
+            </button>
+          </div>
+        )}
       </form>
-
     </div>
   );
 };

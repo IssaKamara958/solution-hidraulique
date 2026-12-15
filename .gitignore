@@ -31,6 +31,14 @@ server.js
 !.env.example
 *.pem
 *.key
+*.keystore
+*.jks
+*.p12
+
+# Backups & workspace metadata
+backups/
+*.tar.gz
+.aistudio/
 
 # Supabase local state
 supabase/.temp/

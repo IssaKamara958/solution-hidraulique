@@ -5,7 +5,8 @@
 
 import React, { useState } from 'react';
 import { AuditLogEntry } from '../../types';
-import { History, ShieldCheck, Search, Filter } from 'lucide-react';
+import { ShieldCheck, Search, Filter } from 'lucide-react';
+import { ROLE_LABELS } from '../../services/permissions';
 
 interface AuditLogViewProps {
   auditLogs: AuditLogEntry[];
@@ -15,8 +16,9 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
 
-  const filteredLogs = auditLogs.filter(log => {
-    const matchesSearch = log.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const filteredLogs = auditLogs.filter((log) => {
+    const matchesSearch =
+      log.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.entityType.toLowerCase().includes(searchTerm.toLowerCase());
@@ -26,13 +28,12 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
 
   return (
     <div className="space-y-6">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-teal-600" />
-            <span>Journal d'Audit & Sécurité Opérationnelle</span>
+            <span>Journal d&apos;Audit &amp; Sécurité Opérationnelle</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Traçabilité immuable de chaque écriture, validation de devis, décaissement et modification de statut.
@@ -65,10 +66,11 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             className="p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs"
           >
             <option value="all">Tous les rôles</option>
-            <option value="director">Directeur Général</option>
-            <option value="tech_manager">Responsable Chantiers</option>
-            <option value="sales">Commercial</option>
-            <option value="accountant">Comptable</option>
+            {Object.entries(ROLE_LABELS).map(([roleKey, label]) => (
+              <option key={roleKey} value={roleKey}>
+                {label}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -80,42 +82,49 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
               <tr>
                 <th className="py-3 px-4">Horodatage (UTC/GMT)</th>
-                <th className="py-3 px-4">Auteur & Rôle</th>
+                <th className="py-3 px-4">Auteur &amp; Rôle</th>
                 <th className="py-3 px-4">Action Sécurisée</th>
                 <th className="py-3 px-4">Entité / Réf</th>
-                <th className="py-3 px-4">Détails de l'Opération</th>
+                <th className="py-3 px-4">Détails de l&apos;Opération</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
-              {filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
-                    {new Date(log.timestamp).toLocaleString('fr-FR')}
-                  </td>
-                  <td className="py-3 px-4 font-sans whitespace-nowrap">
-                    <div className="font-semibold text-slate-900 text-xs">{log.userEmail}</div>
-                    <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-                      {log.userRole}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100 text-[10px]">
-                      {log.action}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
-                    {log.entityType} ({log.entityId})
-                  </td>
-                  <td className="py-3 px-4 font-sans text-slate-800 text-xs leading-relaxed">
-                    {log.details}
+              {filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center font-sans text-slate-400 text-xs">
+                    Aucun événement d&apos;audit enregistré pour ce filtre.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                      {new Date(log.timestamp).toLocaleString('fr-FR')}
+                    </td>
+                    <td className="py-3 px-4 font-sans whitespace-nowrap">
+                      <div className="font-semibold text-slate-900 text-xs">{log.userEmail}</div>
+                      <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+                        {ROLE_LABELS[log.userRole as keyof typeof ROLE_LABELS] || log.userRole}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100 text-[10px]">
+                        {log.action}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                      {log.entityType} ({log.entityId})
+                    </td>
+                    <td className="py-3 px-4 font-sans text-slate-800 text-xs leading-relaxed">
+                      {log.details}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
-
     </div>
   );
 };

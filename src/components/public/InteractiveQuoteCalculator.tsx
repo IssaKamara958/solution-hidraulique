@@ -4,26 +4,14 @@
  */
 
 import React, { useState } from 'react';
-import { 
-  X, 
-  Check, 
-  ArrowRight, 
-  ArrowLeft, 
-  Calculator, 
-  Send, 
-  Phone, 
-  MapPin, 
-  Sun, 
-  Droplet, 
-  CheckCircle2 
-} from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, Calculator, Send, Sun, CheckCircle2 } from 'lucide-react';
 import { Lead, WaterUse, EnergyType } from '../../types';
-import { addAuditLog } from '../../services/store';
+import { leadCreateSchema } from '../../services/validation';
 
 interface QuoteCalculatorProps {
   isOpen: boolean;
   onClose: () => void;
-  onLeadCreated: (newLead: Lead) => void;
+  onLeadCreated: (newLead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'status'>) => Promise<void> | void;
   companyPhone: string;
   companyWhatsapp: string;
 }
@@ -32,7 +20,6 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   isOpen,
   onClose,
   onLeadCreated,
-  companyPhone,
   companyWhatsapp,
 }) => {
   const [step, setStep] = useState<number>(1);
@@ -44,42 +31,35 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   const [energySource, setEnergySource] = useState<EnergyType>('solar');
   const [includeTower, setIncludeTower] = useState<boolean>(true);
   const [includeFiltration, setIncludeFiltration] = useState<boolean>(false);
-  
+
   // Contact details
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
-  const [submittedLead, setSubmittedLead] = useState<Lead | null>(null);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submittedLead, setSubmittedLead] = useState<Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'status'> | null>(
+    null
+  );
 
   if (!isOpen) return null;
 
-  // Real calculation based on market prices in Senegal
   const drillingRatePerMeter = casingDiameter === '160' ? 44000 : 38000;
   const drillingSubtotal = depthM * drillingRatePerMeter;
-  
   const casingRatePerMeter = casingDiameter === '160' ? 22000 : 18000;
   const casingSubtotal = depthM * casingRatePerMeter;
-
-  const pumpCost = energySource === 'solar' 
-    ? (depthM > 40 ? 1950000 : 1450000) 
-    : 480000;
-
+  const pumpCost = energySource === 'solar' ? (depthM > 40 ? 1950000 : 1450000) : 480000;
   const towerCost = includeTower ? 1650000 : 0;
   const filtrationCost = includeFiltration ? 350000 : 0;
   const wellHeadAndTesting = 250000;
-
   const estimatedTotal = drillingSubtotal + casingSubtotal + pumpCost + towerCost + filtrationCost + wellHeadAndTesting;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) {
-      alert("Veuillez renseigner au moins votre nom complet et votre numéro de téléphone.");
-      return;
-    }
+    setErrorMsg(null);
 
-    const newLead: Lead = {
-      id: `lead-${Date.now()}`,
+    const candidate = {
       fullName: fullName.trim(),
       phone: phone.trim(),
       email: email.trim() || undefined,
@@ -91,27 +71,29 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
       requiresStorage: includeTower,
       notes: notes.trim() || undefined,
       estimatedAmount: estimatedTotal,
-      status: 'new',
-      source: 'website',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      source: 'website' as const,
     };
 
-    addAuditLog(
-      'sales',
-      'visiteur-public@site.sn',
-      'LEAD_SUBMITTED_ONLINE',
-      'Lead',
-      newLead.id,
-      `Demande de devis soumise en ligne par ${newLead.fullName} (${newLead.region}, ${newLead.estimatedAmount.toLocaleString('fr-FR')} FCFA).`
-    );
+    const parsed = leadCreateSchema.safeParse(candidate);
+    if (!parsed.success) {
+      setErrorMsg(parsed.error.issues[0]?.message || 'Veuillez vérifier vos coordonnées.');
+      return;
+    }
 
-    onLeadCreated(newLead);
-    setSubmittedLead(newLead);
+    try {
+      setSubmitting(true);
+      await onLeadCreated(candidate);
+      setSubmittedLead(candidate);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Impossible d'enregistrer votre demande pour le moment.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setSubmittedLead(null);
+    setErrorMsg(null);
     setStep(1);
     setFullName('');
     setPhone('');
@@ -122,7 +104,6 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden my-2 sm:my-8 max-h-[94dvh] flex flex-col">
-        
         {/* Header */}
         <div className="p-4 sm:p-6 bg-slate-900 text-white flex items-center justify-between gap-3 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
@@ -130,16 +111,16 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               <Calculator className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">
-                Calculateur de Devis de Forage & Pompage
-              </h3>
+              <h3 className="text-lg font-bold text-white">Calculateur de Devis de Forage &amp; Pompage</h3>
               <p className="text-xs text-slate-400">
                 Estimation immédiate en FCFA selon la géologie de votre zone au Sénégal
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Fermer le calculateur"
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -154,11 +135,14 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
             </div>
 
             <div>
-              <h4 className="text-xl font-bold text-slate-900">
-                Demande de devis enregistrée avec succès !
-              </h4>
+              <h4 className="text-xl font-bold text-slate-900">Demande de devis enregistrée avec succès !</h4>
               <p className="text-sm text-slate-600 mt-2 max-w-md mx-auto">
-                Merci {submittedLead.fullName}. Notre équipe technique et Adama Touré ont bien reçu votre demande d'estimation pour <span className="font-semibold text-slate-800">{submittedLead.locality} ({submittedLead.region})</span>.
+                Merci {submittedLead.fullName}. Notre équipe technique et Adama Touré ont bien reçu votre demande
+                d&apos;estimation pour{' '}
+                <span className="font-semibold text-slate-800">
+                  {submittedLead.locality} ({submittedLead.region})
+                </span>
+                .
               </p>
             </div>
 
@@ -170,8 +154,10 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Profondeur & Tubage :</span>
-                <span className="font-medium text-slate-800">{submittedLead.estimatedDepthM} m · Ø{casingDiameter}mm</span>
+                <span>Profondeur &amp; Tubage :</span>
+                <span className="font-medium text-slate-800">
+                  {submittedLead.estimatedDepthM} m · Ø{casingDiameter}mm
+                </span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Énergie :</span>
@@ -183,7 +169,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
-                href={`https://wa.me/${companyWhatsapp.replace(/[^0-9]/g, '')}?text=Bonjour%20Adama%20Touré,%20je%20viens%20de%20soumettre%20une%20demande%20de%20forage%20pour%20${encodeURIComponent(submittedLead.locality)}%20d'un%20montant%20estimatif%20de%20${submittedLead.estimatedAmount.toLocaleString('fr-FR')}%20FCFA.`}
+                href={`https://wa.me/${companyWhatsapp.replace(/[^0-9]/g, '')}?text=Bonjour%20Adama%20Tour%C3%A9,%20je%20viens%20de%20soumettre%20une%20demande%20de%20forage%20pour%20${encodeURIComponent(submittedLead.locality)}%20d'un%20montant%20estimatif%20de%20${submittedLead.estimatedAmount.toLocaleString('fr-FR')}%20FCFA.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors cursor-pointer"
@@ -192,6 +178,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               </a>
 
               <button
+                type="button"
                 onClick={handleReset}
                 className="w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
               >
@@ -201,7 +188,6 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
           </div>
         ) : (
           <div className="p-4 sm:p-6 overflow-y-auto">
-            
             {/* Step Indicators */}
             <div className="grid grid-cols-4 gap-1 text-center sm:flex sm:items-center sm:justify-between mb-6 pb-4 border-b border-slate-100 text-[11px] sm:text-xs font-medium text-slate-500">
               <span className={step >= 1 ? 'text-teal-600 font-bold' : ''}>1. Zone</span>
@@ -213,12 +199,11 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               <span className={step >= 4 ? 'text-teal-600 font-bold' : ''}>4. Validation</span>
             </div>
 
-            {/* Step 1: Zone & Usage */}
             {step === 1 && (
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Région d'implantation au Sénégal
+                    Région d&apos;implantation au Sénégal
                   </label>
                   <select
                     value={region}
@@ -251,7 +236,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Usage principal de l'eau
+                    Usage principal de l&apos;eau
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {[
@@ -265,8 +250,8 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                         key={item.key}
                         onClick={() => setWaterUse(item.key as WaterUse)}
                         className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
-                          waterUse === item.key 
-                            ? 'border-teal-500 bg-teal-50/50 font-semibold text-slate-900' 
+                          waterUse === item.key
+                            ? 'border-teal-500 bg-teal-50/50 font-semibold text-slate-900'
                             : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -278,7 +263,6 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               </div>
             )}
 
-            {/* Step 2: Depth & Casing */}
             {step === 2 && (
               <div className="space-y-5">
                 <div>
@@ -286,9 +270,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                     <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
                       Profondeur de forage estimée
                     </label>
-                    <span className="font-mono font-bold text-teal-700 text-sm">
-                      {depthM} mètres
-                    </span>
+                    <span className="font-mono font-bold text-teal-700 text-sm">{depthM} mètres</span>
                   </div>
                   <input
                     type="range"
@@ -321,7 +303,7 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                       }`}
                     >
                       <div className="font-bold">Ø 125 mm (Standard)</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">Idéal débits jusqu'à 6 m³/h</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">Idéal débits jusqu&apos;à 6 m³/h</div>
                     </button>
 
                     <button
@@ -341,12 +323,11 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               </div>
             )}
 
-            {/* Step 3: Equipment */}
             {step === 3 && (
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Source d'énergie du pompage
+                    Source d&apos;énergie du pompage
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <button
@@ -389,8 +370,12 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                       className="w-4 h-4 text-teal-600 rounded focus:ring-teal-500"
                     />
                     <div className="text-xs">
-                      <div className="font-semibold text-slate-900">Ajouter un château d'eau métallique 6m + cuve 3 000 L</div>
-                      <div className="text-slate-500 text-[11px]">Permet une pression constante sans faire tourner la pompe en permanence</div>
+                      <div className="font-semibold text-slate-900">
+                        Ajouter un château d&apos;eau métallique 6m + cuve 3 000 L
+                      </div>
+                      <div className="text-slate-500 text-[11px]">
+                        Permet une pression constante sans faire tourner la pompe en permanence
+                      </div>
                     </div>
                   </label>
 
@@ -402,7 +387,9 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                       className="w-4 h-4 text-teal-600 rounded focus:ring-teal-500"
                     />
                     <div className="text-xs">
-                      <div className="font-semibold text-slate-900">Ajouter un filtre à sédiments et stérilisateur UV</div>
+                      <div className="font-semibold text-slate-900">
+                        Ajouter un filtre à sédiments et stérilisateur UV
+                      </div>
                       <div className="text-slate-500 text-[11px]">Garantit une eau 100% consommable sans bactéries</div>
                     </div>
                   </label>
@@ -410,11 +397,8 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
               </div>
             )}
 
-            {/* Step 4: Summary & Contact Form */}
             {step === 4 && (
               <form onSubmit={handleSubmit} className="space-y-4">
-                
-                {/* Real-time cost preview card */}
                 <div className="p-4 rounded-xl bg-slate-900 text-white space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-xs text-slate-300">Estimation totale prévisionnelle</span>
@@ -426,7 +410,9 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-[11px] text-slate-300">
                     <div>
                       <div className="text-slate-400">Forage ({depthM}m) :</div>
-                      <div className="font-mono font-medium">{(drillingSubtotal + casingSubtotal).toLocaleString('fr-FR')} F</div>
+                      <div className="font-mono font-medium">
+                        {(drillingSubtotal + casingSubtotal).toLocaleString('fr-FR')} F
+                      </div>
                     </div>
                     <div>
                       <div className="text-slate-400">Pompage :</div>
@@ -438,10 +424,18 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                     </div>
                     <div>
                       <div className="text-slate-400">Traitement/Essais :</div>
-                      <div className="font-mono font-medium">{(filtrationCost + wellHeadAndTesting).toLocaleString('fr-FR')} F</div>
+                      <div className="font-mono font-medium">
+                        {(filtrationCost + wellHeadAndTesting).toLocaleString('fr-FR')} F
+                      </div>
                     </div>
                   </div>
                 </div>
+
+                {errorMsg && (
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                    {errorMsg}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
@@ -502,20 +496,34 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                 </div>
 
                 <p className="text-[11px] text-slate-500 leading-tight">
-                  En soumettant ce formulaire, vous recevrez une proposition technique détaillée et un conseiller vous contactera pour planifier la visite de site.
+                  En soumettant ce formulaire, vous recevrez une proposition technique détaillée et un conseiller vous
+                  contactera pour planifier la visite de site.
                 </p>
 
-                <button
-                  type="submit"
-                  className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Transmettre ma demande et fixer un rendez-vous</span>
-                </button>
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Précédent</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex-1 py-3 px-4 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>
+                      {submitting ? 'Envoi en cours...' : 'Transmettre ma demande et fixer un rendez-vous'}
+                    </span>
+                  </button>
+                </div>
               </form>
             )}
 
-            {/* Stepper Buttons */}
             {step < 4 && (
               <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                 {step > 1 ? (
@@ -527,7 +535,9 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Précédent</span>
                   </button>
-                ) : <div />}
+                ) : (
+                  <div />
+                )}
 
                 <button
                   type="button"
@@ -539,10 +549,8 @@ export const InteractiveQuoteCalculator: React.FC<QuoteCalculatorProps> = ({
                 </button>
               </div>
             )}
-
           </div>
         )}
-
       </div>
     </div>
   );

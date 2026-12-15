@@ -3,12 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type UserRole = 
-  | 'director'      // Adama Touré (Accès total)
-  | 'tech_manager'  // Responsable Technique & Chantiers
-  | 'sales'         // Commercial & CRM
-  | 'accountant'    // Comptable & Trésorier
-  | 'partner';      // Partenaire Invité (Vue restreinte)
+export type UserRole =
+  | 'super_admin'
+  | 'director'
+  | 'deputy_director'
+  | 'daf'
+  | 'accountant'
+  | 'sales_manager'
+  | 'sales'
+  | 'tech_manager'
+  | 'site_supervisor'
+  | 'driller'
+  | 'logistics_stock'
+  | 'hr_manager'
+  | 'auditor'
+  | 'partner';
 
 export interface UserProfile {
   id: string;
@@ -17,9 +26,14 @@ export interface UserProfile {
   role: UserRole;
   phone: string;
   title: string;
+  department?: string;
+  partnerId?: string;
+  isActive: boolean;
+  createdAt?: string;
 }
 
 export interface CompanySettings {
+  id?: string;
   companyName: string;
   tagline: string;
   directorName: string;
@@ -31,6 +45,7 @@ export interface CompanySettings {
   rccm: string;
   ninea: string;
   currency: string;
+  timezone?: string;
   vatRatePercent: number;
   bannerNotice: string;
 }
@@ -54,6 +69,7 @@ export interface Lead {
   estimatedAmount: number;
   status: LeadStatus;
   source: 'website' | 'whatsapp' | 'referral' | 'partner' | 'direct';
+  assignedTo?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +84,7 @@ export interface Client {
   address: string;
   region: string;
   clientType: 'individual' | 'farmer' | 'enterprise' | 'community';
+  ninea?: string;
   createdAt: string;
 }
 
@@ -81,6 +98,7 @@ export interface QuoteItem {
   unit: string;
   unitPrice: number;
   totalPrice: number;
+  sortOrder?: number;
 }
 
 export interface Quote {
@@ -121,6 +139,8 @@ export interface SiteLog {
 
 export interface Site {
   id: string;
+  quoteId?: string;
+  clientId?: string;
   code: string;
   name: string;
   clientName: string;
@@ -140,18 +160,14 @@ export interface Site {
   updatedAt: string;
 }
 
-export type PartnerCategory = 
-  | 'equipment_supplier' 
-  | 'agri_coop' 
-  | 'study_office' 
-  | 'ngo_institution' 
+export type PartnerCategory =
+  | 'equipment_supplier'
+  | 'agri_coop'
+  | 'study_office'
+  | 'ngo_institution'
   | 'drilling_artisan';
 
-export type PartnerStatus = 
-  | 'prospect'          // Prise de contact initiale
-  | 'under_review'      // En cours de vérification technique / juridique
-  | 'verified'          // Critères validés
-  | 'contracted';       // Accord ou contrat de partenariat actif
+export type PartnerStatus = 'prospect' | 'under_review' | 'verified' | 'contracted';
 
 export interface PartnerInteraction {
   id: string;
@@ -161,6 +177,7 @@ export interface PartnerInteraction {
   summary: string;
   nextAction?: string;
   date: string;
+  createdAt?: string;
 }
 
 export interface Partner {
@@ -175,20 +192,56 @@ export interface Partner {
   verifiedQualifications: boolean;
   notes: string;
   contractRef?: string;
+  ninea?: string;
   createdAt: string;
   updatedAt: string;
 }
 
+export type SupplierOrderStatus = 'draft' | 'ordered' | 'received' | 'paid' | 'cancelled';
+
 export interface SupplierOrder {
   id: string;
   orderNumber: string;
+  partnerId: string;
   supplierName: string;
-  category: string;
+  siteId?: string;
   siteCode?: string;
+  category: string;
   itemsSummary: string;
   amount: number;
-  status: 'draft' | 'ordered' | 'received' | 'paid';
+  status: SupplierOrderStatus;
   orderDate: string;
+  expectedDeliveryDate?: string;
+  createdAt?: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  quantityOnHand: number;
+  minThreshold: number;
+  unitCost: number;
+  warehouseLocation: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StockMovementType = 'in' | 'out' | 'adjustment';
+
+export interface StockMovement {
+  id: string;
+  itemId: string;
+  itemName?: string;
+  itemSku?: string;
+  siteId?: string;
+  siteCode?: string;
+  movementType: StockMovementType;
+  quantity: number;
+  reason: string;
+  createdAt: string;
 }
 
 export interface Expense {
@@ -199,7 +252,7 @@ export interface Expense {
   siteId?: string;
   siteName?: string;
   paidTo: string;
-  paymentMethod: 'cash' | 'wave' | 'orange_money' | 'bank_transfer';
+  paymentMethod: 'cash' | 'wave' | 'orange_money' | 'bank_transfer' | 'check';
   date: string;
   createdAt: string;
 }
@@ -207,6 +260,7 @@ export interface Expense {
 export interface Payment {
   id: string;
   quoteId?: string;
+  clientId?: string;
   quoteNumber?: string;
   clientName: string;
   amount: number;
@@ -216,13 +270,45 @@ export interface Payment {
   notes?: string;
 }
 
+export interface AccountingAccount {
+  code: string;
+  label: string;
+  accountClass: number;
+  normalBalance: 'debit' | 'credit';
+}
+
+export type JournalCode = 'VE' | 'AC' | 'BQ' | 'CA' | 'OD';
+
+export interface AccountingEntry {
+  id: string;
+  entryDate: string;
+  journalCode: JournalCode;
+  accountCode: string;
+  accountLabel?: string;
+  label: string;
+  debit: number;
+  credit: number;
+  quoteId?: string;
+  expenseId?: string;
+  paymentId?: string;
+  createdAt: string;
+}
+
 export interface DocumentRecord {
   id: string;
   title: string;
-  category: 'contract' | 'hydrogeology_study' | 'water_analysis' | 'drilling_log' | 'invoice';
+  category: 'contract' | 'hydrogeology_study' | 'water_analysis' | 'drilling_log' | 'invoice' | 'other';
   relatedEntity: string;
+  siteId?: string;
+  clientId?: string;
+  quoteId?: string;
+  partnerId?: string;
+  storageBucket?: string;
+  storagePath?: string;
   fileName: string;
+  mimeType?: string;
   fileSizeKb: number;
+  isSharedWithPartner?: boolean;
   uploadedBy: string;
   createdAt: string;
 }
@@ -231,9 +317,26 @@ export interface AuditLogEntry {
   id: string;
   timestamp: string;
   userEmail: string;
-  userRole: UserRole;
+  userRole: UserRole | string;
   action: string;
   entityType: string;
   entityId: string;
   details: string;
+}
+
+export interface QuotePrefillDraft {
+  clientId: string;
+  region: string;
+  projectTitle: string;
+  items: Array<{ description: string; quantity: number; unit: string; unitPrice: number }>;
+}
+
+export interface SitePrefillDraft {
+  quoteId?: string;
+  clientId: string;
+  name: string;
+  region: string;
+  locality: string;
+  targetDepthM: number;
+  notes: string;
 }

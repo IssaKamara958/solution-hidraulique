@@ -4,44 +4,47 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { 
-  LayoutDashboard, 
-  Users, 
-  FileSpreadsheet, 
-  HardHat, 
-  Banknote, 
-  Handshake, 
-  FolderArchive, 
-  History, 
-  Settings, 
-  ArrowLeft, 
+import {
+  LayoutDashboard,
+  Users,
+  FileSpreadsheet,
+  HardHat,
+  Package,
+  Banknote,
+  Handshake,
+  FolderArchive,
+  UserCog,
+  History,
+  Settings,
+  ArrowLeft,
   Database,
   Menu,
   X,
-  UserCheck
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react';
-import { UserProfile, UserRole, CompanySettings } from '../../types';
+import { UserProfile, CompanySettings } from '../../types';
 import { isSupabaseConfigured } from '../../services/supabase';
+import { AdminTabId, ROLE_LABELS, canAccessTab } from '../../services/permissions';
 import { PWAInstallButton } from '../pwa/PWAInstallButton';
 import { IMAGES } from '../../assets/images';
 
 interface AdminLayoutProps {
   currentProfile: UserProfile;
-  profiles: UserProfile[];
-  onSelectRole: (role: UserRole) => void;
   activeTab: string;
-  onSelectTab: (tab: string) => void;
+  onSelectTab: (tab: AdminTabId) => void;
   onExitAdmin: () => void;
+  onSignOut?: () => void;
   settings: CompanySettings;
   children: React.ReactNode;
 }
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({
   currentProfile,
-  onSelectRole,
   activeTab,
   onSelectTab,
   onExitAdmin,
+  onSignOut,
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -54,28 +57,34 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const navItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, roles: ['director', 'tech_manager', 'sales', 'accountant', 'partner'] },
-    { id: 'crm', label: 'CRM & Prospects', icon: Users, roles: ['director', 'sales'] },
-    { id: 'quotes', label: 'Devis & Facturation', icon: FileSpreadsheet, roles: ['director', 'sales', 'accountant'] },
-    { id: 'sites', label: 'Chantiers & Forages', icon: HardHat, roles: ['director', 'tech_manager'] },
-    { id: 'finances', label: 'Finances & Dépenses', icon: Banknote, roles: ['director', 'accountant'] },
-    { id: 'partners', label: 'Réseau Partenaires', icon: Handshake, roles: ['director', 'sales', 'partner'] },
-    { id: 'documents', label: 'Documents & Contrats', icon: FolderArchive, roles: ['director', 'tech_manager', 'sales', 'accountant', 'partner'] },
-    { id: 'audit', label: "Journal d'Audit", icon: History, roles: ['director'] },
-    { id: 'settings', label: 'Paramètres Entreprise', icon: Settings, roles: ['director'] },
+  const navItems: Array<{ id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+    { id: 'crm', label: 'CRM & Prospects', icon: Users },
+    { id: 'quotes', label: 'Devis & Facturation', icon: FileSpreadsheet },
+    { id: 'sites', label: 'Chantiers & Forages', icon: HardHat },
+    { id: 'logistics', label: 'Stocks & Commandes', icon: Package },
+    { id: 'finances', label: 'Finances & OHADA', icon: Banknote },
+    { id: 'partners', label: 'Réseau Partenaires', icon: Handshake },
+    { id: 'documents', label: 'Documents & Contrats', icon: FolderArchive },
+    { id: 'team', label: 'Équipe & Accès', icon: UserCog },
+    { id: 'audit', label: "Journal d'Audit", icon: History },
+    { id: 'settings', label: 'Paramètres Entreprise', icon: Settings },
   ];
 
-  const allowedNavItems = navItems.filter(item => item.roles.includes(currentProfile.role));
-  const initials = currentProfile.name.split(' ').map(n => n[0]).join('');
+  const allowedNavItems = navItems.filter((item) => canAccessTab(currentProfile.role, item.id));
+  const initials = currentProfile.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0].toUpperCase())
+    .join('') || 'AT';
+  const roleLabel = ROLE_LABELS[currentProfile.role] || currentProfile.role;
 
   return (
     <div className="min-h-dvh bg-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
-      
       {/* Top Admin Header */}
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 pt-[env(safe-area-inset-top)] no-print">
         <div className="px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          
           {/* Brand & Breadcrumb */}
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <button
@@ -109,36 +118,37 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </div>
           </div>
 
-          {/* Right Controls: Database Mode, Role Switcher & Exit */}
+          {/* Right Controls: Database Mode, Authenticated Profile, Sign Out & Exit */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
-            
-            {/* Database indicator */}
             <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs shrink-0">
               <Database className="w-3.5 h-3.5 text-teal-400" />
               <span className="text-slate-300 text-[11px] whitespace-nowrap">
-                {isSupabaseConfigured ? 'Supabase Connecté' : 'Moteur Local Persistant'}
+                {isSupabaseConfigured ? 'Supabase PostgreSQL' : 'Mode Local Autonome'}
               </span>
             </div>
 
-            {/* Role Switcher */}
-            <div className="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2 min-h-[40px] min-w-0">
-              <UserCheck className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-              <select
-                value={currentProfile.role}
-                onChange={(e) => onSelectRole(e.target.value as UserRole)}
-                aria-label="Sélectionner le rôle utilisateur"
-                className="bg-transparent text-xs text-white font-medium focus:outline-none cursor-pointer max-w-[125px] sm:max-w-[200px] lg:max-w-none truncate"
-                title="Changer de profil d'utilisateur pour tester les permissions RLS"
-              >
-                <option value="director" className="bg-slate-900 text-white">Adama Touré (Directeur Général)</option>
-                <option value="tech_manager" className="bg-slate-900 text-white">Moussa Diouf (Chef Chantiers)</option>
-                <option value="sales" className="bg-slate-900 text-white">Awa Ndiaye (Commerciale &amp; Devis)</option>
-                <option value="accountant" className="bg-slate-900 text-white">Babacar Sarr (Comptable &amp; Trésorier)</option>
-                <option value="partner" className="bg-slate-900 text-white">Abdoulaye Diallo (Partenaire Invité)</option>
-              </select>
+            {/* Verified Authenticated Identity (Read-only, no role switcher) */}
+            <div className="hidden sm:flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 min-h-[38px] max-w-[240px]">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+              <div className="min-w-0 leading-tight">
+                <div className="text-[11px] font-semibold text-white truncate">{currentProfile.name}</div>
+                <div className="text-[10px] text-teal-300 truncate">{roleLabel}</div>
+              </div>
             </div>
 
-            {/* Exit to Public Website */}
+            {onSignOut && isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="Se déconnecter"
+                title="Se déconnecter"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/60 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden md:inline">Déconnexion</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onExitAdmin}
@@ -149,13 +159,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <span className="hidden sm:inline">Site Public</span>
             </button>
           </div>
-
         </div>
       </header>
 
       {/* Main Workspace with Sidebar and Content View */}
       <div className="flex-1 flex min-w-0">
-        
         {/* Desktop Sidebar */}
         <aside className="hidden lg:flex w-64 bg-white border-r border-slate-200 flex-col justify-between shrink-0 no-print">
           <div className="p-4 space-y-1">
@@ -195,7 +203,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   {currentProfile.name}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
-                  {currentProfile.title}
+                  {currentProfile.title || roleLabel}
                 </div>
               </div>
             </div>
@@ -270,7 +278,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                       {currentProfile.name}
                     </div>
                     <div className="text-[11px] text-slate-500 truncate">
-                      {currentProfile.title}
+                      {roleLabel}
                     </div>
                   </div>
                 </div>
@@ -281,11 +289,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-          <div className="max-w-7xl mx-auto min-w-0">
-            {children}
-          </div>
+          <div className="max-w-7xl mx-auto min-w-0">{children}</div>
         </main>
-
       </div>
     </div>
   );
