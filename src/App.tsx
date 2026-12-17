@@ -71,8 +71,11 @@ import {
   loadErpWorkspaceData,
   createLeadStaff,
   updateLeadStatusDb,
+  updateLeadDb,
   convertLeadToClientDb,
+  updateClientDb,
   createQuoteDb,
+  updateQuoteDb,
   updateQuoteStatusDb,
   createSiteDb,
   updateSiteStatusDb,
@@ -122,6 +125,7 @@ import { TeamAccessView } from './components/admin/TeamAccessView';
 import { AuditLogView } from './components/admin/AuditLogView';
 import { SettingsView } from './components/admin/SettingsView';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { H2AlertBanner } from './components/ui';
 import { HydrogenPreviewPage } from './components/ui/HydrogenPreviewPage';
 
 function isHydrogenPreviewUrl(): boolean {
@@ -180,6 +184,10 @@ export default function App() {
   );
   const [authError, setAuthError] = useState<string | null>(null);
   const [erpError, setErpError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | undefined>(() =>
+    isSupabaseConfigured ? undefined : new Date().toISOString()
+  );
+  const [refreshingWorkspace, setRefreshingWorkspace] = useState<boolean>(false);
 
   // Domain States (Blank [] in Supabase mode until authenticated; Demo fallback only when offline)
   const [settings, setSettings] = useState<CompanySettings>(() =>
@@ -272,10 +280,12 @@ export default function App() {
   }, []);
 
   const hydrateWorkspace = useCallback(
-    async (userId: string | null, email: string | null) => {
+    async (userId: string | null, email: string | null, silent = false) => {
       if (!isSupabaseConfigured) return;
 
-      setAuthLoading(true);
+      if (!silent) {
+        setAuthLoading(true);
+      }
       setAuthError(null);
       setAuthenticatedUserId(userId);
       setAuthenticatedEmail(email);
@@ -283,7 +293,8 @@ export default function App() {
       if (!userId) {
         setCurrentProfile(null);
         clearSensitiveErpState();
-        setAuthLoading(false);
+        setLastSyncedAt(undefined);
+        if (!silent) setAuthLoading(false);
         return;
       }
 
@@ -293,7 +304,8 @@ export default function App() {
 
         if (!profile || !profile.isActive) {
           clearSensitiveErpState();
-          setAuthLoading(false);
+          setLastSyncedAt(undefined);
+          if (!silent) setAuthLoading(false);
           return;
         }
 
@@ -316,17 +328,31 @@ export default function App() {
         setAccountingEntries(payload.accountingEntries);
         setDocuments(payload.documents);
         setAuditLogs(payload.auditLogs);
+        setLastSyncedAt(new Date().toISOString());
 
         setAdminTab((prev) => (canAccessTab(profile.role, prev) ? prev : getDefaultTabForRole(profile.role)));
       } catch (err: unknown) {
         setAuthError(err instanceof Error ? err.message : 'Erreur de chargement du profil ERP.');
         clearSensitiveErpState();
       } finally {
-        setAuthLoading(false);
+        if (!silent) setAuthLoading(false);
       }
     },
     [clearSensitiveErpState]
   );
+
+  const handleRefreshWorkspace = useCallback(async () => {
+    setRefreshingWorkspace(true);
+    try {
+      if (isSupabaseConfigured && authenticatedUserId) {
+        await hydrateWorkspace(authenticatedUserId, authenticatedEmail, true);
+      } else {
+        setLastSyncedAt(new Date().toISOString());
+      }
+    } finally {
+      setRefreshingWorkspace(false);
+    }
+  }, [authenticatedUserId, authenticatedEmail, hydrateWorkspace]);
 
   // Load public settings and listen to Supabase Auth session
   useEffect(() => {
@@ -547,6 +573,102 @@ export default function App() {
     }
   };
 
+  const handleUpdateLead = async (
+    leadId: string,
+    updates: {
+      fullName: string;
+      phone: string;
+      email?: string;
+      region: string;
+      locality: string;
+      waterUse: Lead['waterUse'];
+      estimatedDepthM: number;
+      energySource: Lead['energySource'];
+      requiresStorage: boolean;
+      estimatedAmount: number;
+      status: LeadStatus;
+      source: Lead['source'];
+      assignedTo?: string;
+      notes?: string;
+    }
+  ) => {
+    setErpError(null);
+    try {
+      if (isSupabaseConfigured && currentProfile) {
+        const updated = await updateLeadDb(leadId, updates, currentProfile);
+        setLeads((prev) => prev.map((l) => (l.id === leadId ? updated : l)));
+        const payload = await loadErpWorkspaceData();
+        setAuditLogs(payload.auditLogs);
+        return;
+      }
+
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === leadId
+            ? {
+                ...l,
+                ...updates,
+                updatedAt: new Date().toISOString(),
+              }
+            : l
+        )
+      );
+      addLocalAuditLog(
+        activeProfile.role,
+        activeProfile.email,
+        'LEAD_UPDATED',
+        'Lead',
+        leadId,
+        `Fiche prospect mise à jour : ${updates.fullName} (${updates.region}, statut=${updates.status})`
+      );
+      setAuditLogs(getStoredData(LOCAL_STORAGE_KEYS.AUDIT_LOGS, DEMO_AUDIT_LOGS));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erreur lors de la mise à jour de la fiche prospect.';
+      setErpError(msg);
+      throw err instanceof Error ? err : new Error(msg);
+    }
+  };
+
+  const handleUpdateClient = async (
+    clientId: string,
+    updates: {
+      fullName: string;
+      company?: string;
+      phone: string;
+      email?: string;
+      address: string;
+      region: string;
+      clientType: Client['clientType'];
+      ninea?: string;
+    }
+  ) => {
+    setErpError(null);
+    try {
+      if (isSupabaseConfigured && currentProfile) {
+        const updated = await updateClientDb(clientId, updates, currentProfile);
+        setClients((prev) => prev.map((c) => (c.id === clientId ? updated : c)));
+        const payload = await loadErpWorkspaceData();
+        setAuditLogs(payload.auditLogs);
+        return;
+      }
+
+      setClients((prev) => prev.map((c) => (c.id === clientId ? { ...c, ...updates } : c)));
+      addLocalAuditLog(
+        activeProfile.role,
+        activeProfile.email,
+        'CLIENT_UPDATED',
+        'Client',
+        clientId,
+        `Fiche client mise à jour : ${updates.fullName}`
+      );
+      setAuditLogs(getStoredData(LOCAL_STORAGE_KEYS.AUDIT_LOGS, DEMO_AUDIT_LOGS));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erreur lors de la mise à jour de la fiche client.';
+      setErpError(msg);
+      throw err instanceof Error ? err : new Error(msg);
+    }
+  };
+
   const handleConvertToClient = async (lead: Lead) => {
     setErpError(null);
     try {
@@ -672,6 +794,37 @@ export default function App() {
     }
   };
 
+  const handleCreateQuoteForClient = (client: Client) => {
+    if (!canAccessTab(activeProfile.role, 'quotes')) return;
+    setQuotePrefillDraft({
+      clientId: client.id,
+      region: client.region,
+      projectTitle: `Forage & équipement hydraulique — ${client.company || client.fullName} (${client.address})`,
+      items: [
+        {
+          description: `Foration rotary diamètre 140mm en terrain sédimentaire (${client.address})`,
+          quantity: 35,
+          unit: 'mètre',
+          unitPrice: 40000,
+        },
+        {
+          description: 'Tubage PVC pression alimentaire Ø125mm 16 bars avec crépines usinées',
+          quantity: 35,
+          unit: 'mètre',
+          unitPrice: 18000,
+        },
+        {
+          description: 'Générateur solaire photovoltaïque avec pompe immergée MPPT',
+          quantity: 1,
+          unit: 'kit',
+          unitPrice: 1650000,
+        },
+      ],
+    });
+    setCurrentView('admin');
+    setAdminTab('quotes');
+  };
+
   const handleLaunchSiteFromQuote = (quote: Quote) => {
     if (!canAccessTab(activeProfile.role, 'sites')) return;
     const meterItem = quote.items.find((it) => it.unit.toLowerCase().includes('m'));
@@ -768,6 +921,85 @@ export default function App() {
       setAuditLogs(getStoredData(LOCAL_STORAGE_KEYS.AUDIT_LOGS, DEMO_AUDIT_LOGS));
     } catch (err: unknown) {
       setErpError(err instanceof Error ? err.message : 'Erreur lors de la mise à jour du devis.');
+    }
+  };
+
+  const handleUpdateQuote = async (
+    quoteId: string,
+    updates: {
+      clientId: string;
+      projectTitle: string;
+      region: string;
+      taxRatePercent: number;
+      validityDays: number;
+      notes: string;
+      items: Array<{ description: string; quantity: number; unit: string; unitPrice: number }>;
+    }
+  ) => {
+    setErpError(null);
+    try {
+      if (isSupabaseConfigured && currentProfile) {
+        const updated = await updateQuoteDb(quoteId, updates, clients, currentProfile);
+        setQuotes((prev) => prev.map((q) => (q.id === quoteId ? updated : q)));
+        const payload = await loadErpWorkspaceData();
+        setAuditLogs(payload.auditLogs);
+        return;
+      }
+
+      const existing = quotes.find((q) => q.id === quoteId);
+      if (existing && (existing.status === 'accepted' || existing.status === 'rejected')) {
+        throw new Error(`Le devis ${existing.quoteNumber} est clôturé (${existing.status}) et ne peut plus être modifié.`);
+      }
+
+      const client = clients.find((c) => c.id === updates.clientId);
+      const subtotal = updates.items.reduce((acc, it) => acc + it.quantity * it.unitPrice, 0);
+      const taxAmount = Math.round((subtotal * updates.taxRatePercent) / 100);
+      const total = subtotal + taxAmount;
+      const now = new Date().toISOString();
+
+      setQuotes((prev) =>
+        prev.map((q) =>
+          q.id === quoteId
+            ? {
+                ...q,
+                clientId: updates.clientId,
+                clientName: client?.fullName || q.clientName,
+                clientPhone: client?.phone || q.clientPhone,
+                projectTitle: updates.projectTitle,
+                region: updates.region,
+                taxRatePercent: updates.taxRatePercent,
+                taxAmount,
+                subtotal,
+                total,
+                validityDays: updates.validityDays,
+                notes: updates.notes,
+                updatedAt: now,
+                items: updates.items.map((it, idx) => ({
+                  id: q.items[idx]?.id || `qi-${Date.now()}-${idx}`,
+                  quoteId,
+                  description: it.description,
+                  quantity: it.quantity,
+                  unit: it.unit,
+                  unitPrice: it.unitPrice,
+                  totalPrice: it.quantity * it.unitPrice,
+                })),
+              }
+            : q
+        )
+      );
+      addLocalAuditLog(
+        activeProfile.role,
+        activeProfile.email,
+        'QUOTE_UPDATED',
+        'Quote',
+        quoteId,
+        `Modification devis ${existing?.quoteNumber || quoteId} (${total.toLocaleString('fr-FR')} FCFA TTC)`
+      );
+      setAuditLogs(getStoredData(LOCAL_STORAGE_KEYS.AUDIT_LOGS, DEMO_AUDIT_LOGS));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Erreur lors de la modification du devis.';
+      setErpError(msg);
+      throw err instanceof Error ? err : new Error(msg);
     }
   };
 
@@ -1479,18 +1711,27 @@ export default function App() {
           onExitAdmin={() => setCurrentView('public')}
           onSignOut={handleSignOut}
           settings={settings}
+          navigationData={{
+            leads,
+            clients,
+            quotes,
+            sites,
+            inventoryItems,
+            supplierOrders,
+            partners,
+            documents,
+            profiles,
+            auditLogs,
+          }}
         >
           {erpError && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center justify-between gap-3">
-              <span>{erpError}</span>
-              <button
-                type="button"
-                onClick={() => setErpError(null)}
-                className="font-bold text-red-700 hover:text-red-900 cursor-pointer shrink-0"
-              >
-                Fermer
-              </button>
-            </div>
+            <H2AlertBanner
+              tone="critical"
+              title="Incident opérationnel ERP"
+              message={erpError}
+              onDismiss={() => setErpError(null)}
+              className="mb-4"
+            />
           )}
 
           {adminTab === 'dashboard' && canAccessTab(activeProfile.role, 'dashboard') && (
@@ -1504,6 +1745,14 @@ export default function App() {
               auditLogs={auditLogs}
               currentProfile={activeProfile}
               onNavigateTab={(tab) => setAdminTab(tab as AdminTabId)}
+              clients={clients}
+              inventoryItems={inventoryItems}
+              supplierOrders={supplierOrders}
+              documents={documents}
+              settings={settings}
+              lastSyncedAt={lastSyncedAt}
+              onRefreshData={handleRefreshWorkspace}
+              refreshingData={refreshingWorkspace}
             />
           )}
 
@@ -1511,10 +1760,21 @@ export default function App() {
             <LeadsCRMView
               leads={leads}
               clients={clients}
+              profiles={profiles}
+              currentProfile={activeProfile}
+              quotes={quotes}
+              sites={sites}
+              payments={payments}
+              documents={documents}
+              auditLogs={auditLogs}
               onUpdateLeadStatus={handleUpdateLeadStatus}
+              onUpdateLead={handleUpdateLead}
+              onUpdateClient={handleUpdateClient}
               onAddLead={handleAddLeadStaff}
               onConvertToClient={handleConvertToClient}
               onCreateQuoteForLead={handleCreateQuoteForLead}
+              onCreateQuoteForClient={handleCreateQuoteForClient}
+              onNavigateTab={(tab) => setAdminTab(tab as AdminTabId)}
               currentRole={activeProfile.role}
             />
           )}
@@ -1524,8 +1784,12 @@ export default function App() {
               quotes={quotes}
               clients={clients}
               sites={sites}
+              payments={payments}
+              documents={documents}
+              auditLogs={auditLogs}
               settings={settings}
               onUpdateQuoteStatus={handleUpdateQuoteStatus}
+              onUpdateQuote={handleUpdateQuote}
               onAddQuote={handleAddQuote}
               prefillDraft={quotePrefillDraft}
               onClearPrefill={() => setQuotePrefillDraft(null)}

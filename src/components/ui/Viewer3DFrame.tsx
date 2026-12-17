@@ -93,10 +93,10 @@ export const Viewer3DFrame: React.FC<Viewer3DFrameProps> = ({
           <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-6 rounded-[var(--h2-radius-lg)] border border-dashed border-[var(--h2-border-strong)] bg-[var(--h2-surface-1)]">
             <Box className="w-8 h-8 text-[var(--h2-accent-primary)] mb-2" aria-hidden="true" />
             <p className="font-display text-sm font-bold text-[var(--h2-text-primary)]">
-              Conteneur 3D préparé (Lot F5)
+              Rendu 3D indisponible sur cet appareil
             </p>
             <p className="mt-1 text-xs text-[var(--h2-text-muted)] max-w-md">
-              Aucune dépendance 3D n’est installée durant le Lot F1. La bascule vers l’alternative 2D reste immédiatement disponible.
+              Le contexte WebGL n’est pas actif ou a été suspendu. Utilisez l’onglet Coupe 2D pour consulter le schéma technique complet.
             </p>
           </div>
         ) : (

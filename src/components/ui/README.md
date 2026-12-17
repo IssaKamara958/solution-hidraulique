@@ -110,5 +110,12 @@ Cadre préparatoire pour le Lot F5 (zéro dépendance 3D installée en F1/F1.5).
 ## 3. Intégration Réelle (Lots F1.5 & F2) & Prévisualisation Protégée
 
 - **Périmètre intégré :** Socle global (`html`, `body`, `App`), `AdminAuthGate`, `Navbar`, `Footer`, `LegalModal`, `InteractiveQuoteCalculator`, `WhatsAppContactModal`, l'ensemble des sections du portail public ainsi que la totalité de l'espace ERP (`AdminLayout`, `DashboardView`, `LeadsCRMView`, `QuotesView`, `SitesOperationalView`, `LogisticsView`, `FinancesView`, `PartnersAdminView`, `DocumentsVaultView`, `TeamAccessView`, `AuditLogView`, `SettingsView`).
+- **Lot F2 — Navigation Intelligente ERP (`src/components/admin/navigation/`) :**
+  - `ErpSidebar` : barre flottante rétractable (`w-64` ↔ `w-[76px]`) organisée par pôles métier (*Pilotage*, *Commercial & Clients*, *Opérations & Logistique*, *Finance & Gouvernance*), infobulles accessibles et persistance `localStorage` (`at_hydrogen_sidebar_collapsed_v1`).
+  - `ErpTopbar` : barre supérieure glassmorphique avec contrôle sidebar, fil d'Ariane enrichi, raccourci recherche, notifications et menu profil.
+  - `GlobalCommandSearch` : palette `Ctrl+K` / `⌘K` (réutilisant `CommandModal`) indexant uniquement les modules et données déjà chargées autorisés par `canAccessTab`.
+  - `ErpNotificationCenter` : centre d'alertes métier RBAC (réutilisant `H2NotificationList`) avec suivi lu/non lu local (`at_hydrogen_notif_read_v1_<profileId>`).
+  - `ErpProfileMenu` : menu profil interactif regroupant identité, rôle, thème et déconnexion.
+  - `ErpMobileDrawer` : tiroir tactile groupé + barre d'accès rapide mobile respectant les `safe-area-inset-*`.
 - **Impression devis :** Les feuilles de devis imprimables (`QuotesView`) préservent explicitement leur rendu papier blanc (`bg-white text-slate-900`) et les règles `@media print`.
 - **Accès `HydrogenPreviewPage` (`?preview=hydrogen-ds`) :** Libre en développement (`DEV`), réservé en production aux profils authentifiés disposant de l’accès `'settings'` (`direction`).

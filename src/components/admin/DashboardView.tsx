@@ -3,21 +3,48 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  AuditLogEntry,
+  Client,
+  CompanySettings,
+  DocumentRecord,
+  Expense,
+  InventoryItem,
   Lead,
+  Partner,
+  Payment,
   Quote,
   Site,
-  Expense,
-  Payment,
-  Partner,
-  AuditLogEntry,
+  SupplierOrder,
   UserProfile,
 } from '../../types';
-import { Banknote, HardHat, FileCheck, Users, TrendingUp, Clock } from 'lucide-react';
-import { ActionButton, ChartDatum, ChartFrame, KpiCard, StatusBadge, TimelineEntry, TimelineList } from '../ui';
+import { AdminTabId } from '../../services/permissions';
+import { CommandCenterHeader } from './dashboard/CommandCenterHeader';
+import { DashboardKpiGrid } from './dashboard/DashboardKpiGrid';
+import { DashboardAnalytics } from './dashboard/DashboardAnalytics';
+import { HydraulicCore3D } from './dashboard/HydraulicCore3D';
+import { OperationsOverview } from './dashboard/OperationsOverview';
+import { FinancialOverview } from './dashboard/FinancialOverview';
+import { DashboardAlerts } from './dashboard/DashboardAlerts';
+import { RecentActivityTimeline } from './dashboard/RecentActivityTimeline';
+import {
+  DashboardPeriod,
+  buildDashboardAlerts,
+  buildMonthlyCommercialSeries,
+  buildMonthlyFinancialSeries,
+  buildPartnerPerformanceSeries,
+  buildRealActivityEntries,
+  buildRegionalActivitySeries,
+  buildSiteStatusChart,
+  computeCommercialMetrics,
+  computeFinancialMetrics,
+  computeOperationalMetrics,
+  computePartnerDocsMetrics,
+  getDashboardScope,
+} from './dashboard/dashboardMetrics';
 
-interface DashboardViewProps {
+export interface DashboardViewProps {
   leads: Lead[];
   quotes: Quote[];
   sites: Site[];
@@ -27,6 +54,14 @@ interface DashboardViewProps {
   auditLogs: AuditLogEntry[];
   currentProfile: UserProfile;
   onNavigateTab: (tab: string) => void;
+  clients?: Client[];
+  inventoryItems?: InventoryItem[];
+  supplierOrders?: SupplierOrder[];
+  documents?: DocumentRecord[];
+  settings?: CompanySettings;
+  lastSyncedAt?: string;
+  onRefreshData?: () => Promise<void> | void;
+  refreshingData?: boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -35,230 +70,159 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   sites,
   expenses,
   payments,
+  partners,
   auditLogs,
   currentProfile,
   onNavigateTab,
+  clients,
+  inventoryItems,
+  supplierOrders,
+  documents,
+  settings,
+  lastSyncedAt,
+  onRefreshData,
+  refreshingData = false,
 }) => {
-  // Calculs strictement dynamiques synchronisés avec les données réelles
-  const acceptedQuotes = quotes.filter((q) => q.status === 'accepted');
-  const revenueTotal = acceptedQuotes.reduce((acc, q) => acc + q.total, 0);
+  const [period, setPeriod] = useState<DashboardPeriod>('all');
 
-  const totalPaymentsReceived = payments.reduce((acc, p) => acc + p.amount, 0);
-  const totalExpensesPaid = expenses.reduce((acc, e) => acc + e.amount, 0);
-  const netCashBalance = totalPaymentsReceived - totalExpensesPaid;
+  const handleNavigate = (tab: AdminTabId) => {
+    onNavigateTab(tab);
+  };
 
-  const activeSites = sites.filter(
-    (s) => s.status === 'drilling' || s.status === 'casing' || s.status === 'pumping_test'
+  const scope = useMemo(() => getDashboardScope(currentProfile.role), [currentProfile.role]);
+
+  const commercialMetrics = useMemo(
+    () => computeCommercialMetrics(scope, period, leads, quotes, clients),
+    [scope, period, leads, quotes, clients]
   );
-  const totalMetersDrilled = sites.reduce((acc, s) => acc + s.drilledDepthM, 0);
 
-  const convertedLeads = leads.filter((l) => l.status === 'converted');
-  const conversionRate = leads.length > 0 ? Math.round((convertedLeads.length / leads.length) * 100) : 0;
+  const financialMetrics = useMemo(
+    () => computeFinancialMetrics(scope, period, quotes, payments, expenses),
+    [scope, period, quotes, payments, expenses]
+  );
 
-  const regionCounts: Record<string, number> = {};
-  [...sites, ...leads].forEach((item) => {
-    if (item.region) {
-      regionCounts[item.region] = (regionCounts[item.region] || 0) + 1;
-    }
-  });
+  const operationalMetrics = useMemo(
+    () => computeOperationalMetrics(scope, period, sites, inventoryItems, supplierOrders),
+    [scope, period, sites, inventoryItems, supplierOrders]
+  );
 
-  const regionChartData: ChartDatum[] = Object.entries(regionCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([region, totalCount]) => ({
-      label: region,
-      value: totalCount,
-      secondaryValue: sites.filter((s) => s.region === region).length,
-    }));
+  const partnerDocsMetrics = useMemo(
+    () => computePartnerDocsMetrics(scope, partners, documents),
+    [scope, partners, documents]
+  );
 
-  const recentTimelineEntries: TimelineEntry[] = auditLogs.slice(0, 5).map((log) => ({
-    id: log.id,
-    title: log.details,
-    description: `Entité : ${log.entityType}`,
-    timestamp: new Date(log.timestamp).toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    actor: `${log.userEmail} (${log.userRole})`,
-    status: { tone: 'info', label: log.action },
-  }));
+  const commercialSeries = useMemo(
+    () => buildMonthlyCommercialSeries(scope, period, leads, quotes),
+    [scope, period, leads, quotes]
+  );
+
+  const financialSeries = useMemo(
+    () => buildMonthlyFinancialSeries(scope, period, quotes, payments, expenses),
+    [scope, period, quotes, payments, expenses]
+  );
+
+  const siteStatusDistribution = useMemo(
+    () => buildSiteStatusChart(scope, period, sites),
+    [scope, period, sites]
+  );
+
+  const regionalActivity = useMemo(
+    () => buildRegionalActivitySeries(scope, period, sites, leads),
+    [scope, period, sites, leads]
+  );
+
+  const partnerPerformance = useMemo(
+    () => buildPartnerPerformanceSeries(scope, period, partners, supplierOrders),
+    [scope, period, partners, supplierOrders]
+  );
+
+  const alerts = useMemo(
+    () =>
+      buildDashboardAlerts(
+        scope,
+        sites,
+        leads,
+        quotes,
+        partners,
+        inventoryItems,
+        supplierOrders
+      ),
+    [scope, sites, leads, quotes, partners, inventoryItems, supplierOrders]
+  );
+
+  const activityEntries = useMemo(
+    () =>
+      buildRealActivityEntries(
+        scope,
+        auditLogs,
+        sites,
+        leads,
+        quotes,
+        supplierOrders,
+        documents
+      ),
+    [scope, auditLogs, sites, leads, quotes, supplierOrders, documents]
+  );
 
   return (
     <div className="space-y-8">
-      {/* Top Banner & Context */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--h2-text-primary)] tracking-tight text-balance">
-            Tableau de Bord Opérationnel &amp; Financier
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--h2-text-secondary)] mt-1">
-            Calculs automatiques synchronisés avec les bases chantiers, devis et trésorerie.
-          </p>
-        </div>
+      {/* Section 1 : En-tête Command Center */}
+      <CommandCenterHeader
+        currentProfile={currentProfile}
+        settings={settings}
+        period={period}
+        onPeriodChange={setPeriod}
+        lastSyncedAt={lastSyncedAt}
+        refreshing={refreshingData}
+        onRefresh={onRefreshData}
+        onNavigateTab={handleNavigate}
+      />
 
-        <div className="text-xs text-[var(--h2-text-secondary)]">
-          Connecté : <strong className="text-[var(--h2-text-primary)]">{currentProfile.name}</strong>{' '}
-          <span className="text-[var(--h2-text-muted)]">({currentProfile.title})</span>
-        </div>
-      </div>
+      {/* Section 2 : KPIs intelligents filtrés par rôle et période */}
+      <DashboardKpiGrid
+        scope={scope}
+        commercial={commercialMetrics}
+        financial={financialMetrics}
+        operational={operationalMetrics}
+        partnerDocs={partnerDocsMetrics}
+        onNavigateTab={handleNavigate}
+      />
 
-      {/* KPI Cards Grid (HYDROGEN 2037) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        <KpiCard
-          title="CA Facturé (Validé)"
-          value={revenueTotal.toLocaleString('fr-FR')}
-          unit="FCFA"
-          subtitle={`${acceptedQuotes.length} devis acceptés`}
-          icon={<FileCheck className="w-5 h-5" />}
-          status={{ tone: 'nominal', label: 'Validé' }}
-          onClick={() => onNavigateTab('quotes')}
-          actionLabel="Devis"
-        />
+      {/* Section 3 : Visualisation 3D HYDRAULIC CORE + Coupe 2D */}
+      <HydraulicCore3D canViewSites={scope.canSites} sites={sites} />
 
-        <KpiCard
-          title="Trésorerie Nette"
-          value={netCashBalance.toLocaleString('fr-FR')}
-          unit="FCFA"
-          subtitle="Encaissements - Dépenses"
-          icon={<Banknote className="w-5 h-5" />}
-          status={{
-            tone: netCashBalance >= 0 ? 'nominal' : 'warning',
-            label: netCashBalance >= 0 ? 'Positive' : 'À surveiller',
-          }}
-          onClick={() => onNavigateTab('finances')}
-          actionLabel="Trésorerie"
-        />
+      {/* Section 4 : Analytique visuelle */}
+      <DashboardAnalytics
+        scope={scope}
+        commercialSeries={commercialSeries}
+        financialSeries={financialSeries}
+        siteStatusDistribution={siteStatusDistribution}
+        regionalActivity={regionalActivity}
+        partnerPerformance={partnerPerformance}
+      />
 
-        <KpiCard
-          title="Chantiers Actifs"
-          value={activeSites.length}
-          unit="en cours"
-          subtitle={`${totalMetersDrilled} m forés au total`}
-          icon={<HardHat className="w-5 h-5" />}
-          status={{ tone: activeSites.length > 0 ? 'info' : 'neutral', label: 'Terrain' }}
-          onClick={() => onNavigateTab('sites')}
-          actionLabel="Suivi"
-        />
+      {/* Section 5 : Synthèse opérationnelle chantiers (rôles autorisés) */}
+      {scope.canSites && (
+        <OperationsOverview sites={sites} onNavigateTab={handleNavigate} />
+      )}
 
-        <KpiCard
-          title="Pipeline CRM"
-          value={leads.length}
-          unit={`leads (${conversionRate}%)`}
-          subtitle={`${convertedLeads.length} convertis en clients`}
-          icon={<Users className="w-5 h-5" />}
-          status={{ tone: 'info', label: 'Commercial' }}
-          onClick={() => onNavigateTab('crm')}
-          actionLabel="Pipeline"
-        />
-      </div>
+      {/* Section 6 : Synthèse financière & trésorerie (strictement rôles finances) */}
+      {scope.canFinances && financialMetrics && (
+        <FinancialOverview financial={financialMetrics} onNavigateTab={handleNavigate} />
+      )}
 
-      {/* 2-Column Split: Active Sites Overview + Regional Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Chantiers en cours */}
-        <div className="lg:col-span-7 h2-surface rounded-[var(--h2-radius-xl)] p-6 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-base font-bold text-[var(--h2-text-primary)] flex items-center gap-2">
-              <HardHat className="w-4 h-4 text-[var(--h2-accent-primary)]" aria-hidden="true" />
-              <span>Avancement des chantiers sur le terrain</span>
-            </h2>
-            <ActionButton variant="ghost" size="sm" onClick={() => onNavigateTab('sites')}>
-              Tous les chantiers
-            </ActionButton>
-          </div>
-
-          <div className="space-y-4">
-            {sites.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--h2-text-muted)] bg-[var(--h2-surface-2)] rounded-[var(--h2-radius-lg)] border border-dashed border-[var(--h2-border-subtle)]">
-                Aucun chantier actif enregistré pour le moment.
-              </div>
-            ) : (
-              sites.slice(0, 3).map((site) => {
-                const progressPercent =
-                  site.targetDepthM > 0 ? Math.min(100, Math.round((site.drilledDepthM / site.targetDepthM) * 100)) : 0;
-
-                return (
-                  <div
-                    key={site.id}
-                    className="p-4 rounded-[var(--h2-radius-lg)] bg-[var(--h2-surface-2)] border border-[var(--h2-border-subtle)] space-y-3"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                      <div>
-                        <span className="font-bold text-[var(--h2-text-primary)] text-sm">{site.name}</span>
-                        <div className="text-[var(--h2-text-muted)] mt-0.5">
-                          {site.locality} ({site.region}) · Client : {site.clientName}
-                        </div>
-                      </div>
-                      <span className="font-mono font-semibold text-[var(--h2-text-primary)] tabular-nums shrink-0">
-                        {site.drilledDepthM} m / {site.targetDepthM} m ({progressPercent}%)
-                      </span>
-                    </div>
-
-                    <div className="w-full bg-[var(--h2-surface-3)] rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-[var(--h2-accent-primary)] h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${progressPercent}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-[var(--h2-text-muted)]">
-                      <span>Responsable : {site.supervisorName}</span>
-                      {site.flowRateM3h > 0 && (
-                        <StatusBadge tone="nominal" label={`Débit : ${site.flowRateM3h} m³/h`} />
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Répartition Régionale */}
+      {/* Sections 7 & 8 : Alertes faibles + Activité récente */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5">
-          {regionChartData.length === 0 ? (
-            <div className="h2-surface rounded-[var(--h2-radius-xl)] p-6 space-y-4 h-full flex flex-col justify-between">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[var(--h2-accent-primary)]" aria-hidden="true" />
-                <h2 className="font-display text-base font-bold text-[var(--h2-text-primary)]">
-                  Répartition géographique au Sénégal
-                </h2>
-              </div>
-              <div className="p-6 text-center text-xs text-[var(--h2-text-muted)] bg-[var(--h2-surface-2)] rounded-[var(--h2-radius-lg)] border border-dashed border-[var(--h2-border-subtle)]">
-                Aucune donnée régionale enregistrée pour le moment.
-              </div>
-            </div>
-          ) : (
-            <ChartFrame
-              title="Répartition géographique au Sénégal"
-              subtitle="Dossiers cumulés (prospects & chantiers) par région"
-              unit="dossiers"
-              data={regionChartData}
-              primaryLabel="Total dossiers"
-              secondaryLabel="Chantiers engagés"
-            />
-          )}
+          <DashboardAlerts alerts={alerts} onNavigateTab={handleNavigate} />
         </div>
-      </div>
-
-      {/* Recent Audit Log Preview */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-base font-bold text-[var(--h2-text-primary)] flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[var(--h2-accent-primary)]" aria-hidden="true" />
-            <span>Activité récente &amp; Journal d&apos;Audit</span>
-          </h2>
-          <ActionButton variant="ghost" size="sm" onClick={() => onNavigateTab('audit')}>
-            Voir tout l&apos;historique
-          </ActionButton>
+        <div className="lg:col-span-7">
+          <RecentActivityTimeline
+            entries={activityEntries}
+            canAudit={scope.canAudit}
+            onNavigateTab={handleNavigate}
+          />
         </div>
-
-        <TimelineList
-          entries={recentTimelineEntries}
-          emptyMessage="Aucun événement enregistré dans le journal d'audit pour le moment."
-        />
       </div>
     </div>
   );

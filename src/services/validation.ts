@@ -22,7 +22,47 @@ export const leadCreateSchema = z.object({
   requiresStorage: z.boolean(),
   estimatedAmount: z.number().min(0),
   source: z.enum(['website', 'whatsapp', 'referral', 'partner', 'direct']),
+  assignedTo: z.string().trim().optional().or(z.literal('')),
   notes: z.string().trim().max(2000).optional(),
+});
+
+export const leadUpdateSchema = leadCreateSchema.extend({
+  status: z.enum(['new', 'contacted', 'quoted', 'converted', 'lost']),
+});
+
+export const clientUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, 'Nom complet du client requis (min. 2 caractères).').max(150),
+  company: z.string().trim().max(150).optional().or(z.literal('')),
+  phone: z.string().trim().min(6, 'Numéro de téléphone client requis.').max(50),
+  email: z
+    .string()
+    .trim()
+    .email('Adresse email client invalide.')
+    .optional()
+    .or(z.literal('')),
+  address: z.string().trim().min(2, 'Adresse ou localité requise.').max(300),
+  region: z.string().trim().min(2, 'Région requise.').max(100),
+  clientType: z.enum(['individual', 'farmer', 'enterprise', 'community']),
+  ninea: z.string().trim().max(100).optional().or(z.literal('')),
+});
+
+export const quoteFormSchema = z.object({
+  clientId: z.string().min(1, 'Veuillez sélectionner un client.'),
+  projectTitle: z.string().trim().min(3, "L'intitulé du projet doit contenir au moins 3 caractères.").max(255),
+  region: z.string().trim().min(2, 'Région requise.').max(100),
+  taxRatePercent: z.number().min(0, 'TVA minimale 0 %.').max(100, 'TVA maximale 100 %.'),
+  validityDays: z.number().int('Durée entière requise.').min(1, 'Validité minimale : 1 jour.').max(365, 'Validité maximale : 365 jours.'),
+  notes: z.string().trim().max(2000),
+  items: z
+    .array(
+      z.object({
+        description: z.string().trim().min(2, 'Chaque ligne doit avoir une désignation.').max(500),
+        quantity: z.number().positive('La quantité de chaque ligne doit être positive.'),
+        unit: z.string().trim().min(1, 'Unité requise.').max(50),
+        unitPrice: z.number().min(0, 'Le prix unitaire ne peut pas être négatif.'),
+      })
+    )
+    .min(1, 'Le devis doit comporter au moins une ligne de prestation.'),
 });
 
 export const companySettingsSchema = z.object({

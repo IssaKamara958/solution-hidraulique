@@ -706,6 +706,7 @@ export async function createLeadStaff(
       estimated_amount: input.estimatedAmount,
       status: 'new',
       source: input.source,
+      assigned_to: input.assignedTo || null,
       notes: input.notes || null,
     })
     .select('*')
@@ -734,6 +735,60 @@ export async function updateLeadStatusDb(
   return mapLead(data);
 }
 
+export async function updateLeadDb(
+  leadId: string,
+  updates: {
+    fullName: string;
+    phone: string;
+    email?: string;
+    region: string;
+    locality: string;
+    waterUse: Lead['waterUse'];
+    estimatedDepthM: number;
+    energySource: Lead['energySource'];
+    requiresStorage: boolean;
+    estimatedAmount: number;
+    status: LeadStatus;
+    source: Lead['source'];
+    assignedTo?: string;
+    notes?: string;
+  },
+  actor: UserProfile
+): Promise<Lead> {
+  const client = requireClient();
+  const { data, error } = await client
+    .from('leads')
+    .update({
+      full_name: updates.fullName,
+      phone: updates.phone,
+      email: updates.email || null,
+      region: updates.region,
+      locality: updates.locality,
+      water_use: updates.waterUse,
+      estimated_depth_m: updates.estimatedDepthM,
+      energy_source: updates.energySource,
+      requires_storage: updates.requiresStorage,
+      estimated_amount: updates.estimatedAmount,
+      status: updates.status,
+      source: updates.source,
+      assigned_to: updates.assignedTo || null,
+      notes: updates.notes || null,
+    })
+    .eq('id', leadId)
+    .select('*')
+    .single();
+
+  if (error) throw new Error(error.message);
+  await recordAuditLog(
+    actor,
+    'LEAD_UPDATED',
+    'Lead',
+    leadId,
+    `Fiche prospect mise à jour : ${updates.fullName} (${updates.region}, statut=${updates.status}).`
+  );
+  return mapLead(data);
+}
+
 export async function convertLeadToClientDb(
   lead: Lead,
   actor: UserProfile
@@ -759,6 +814,48 @@ export async function convertLeadToClientDb(
   const updatedLead = await updateLeadStatusDb(lead.id, 'converted', actor);
   await recordAuditLog(actor, 'LEAD_CONVERTED_CLIENT', 'Client', cliRow.id, `Prospect ${lead.fullName} converti en client.`);
   return { client: mapClient(cliRow), updatedLead };
+}
+
+export async function updateClientDb(
+  clientId: string,
+  updates: {
+    fullName: string;
+    company?: string;
+    phone: string;
+    email?: string;
+    address: string;
+    region: string;
+    clientType: Client['clientType'];
+    ninea?: string;
+  },
+  actor: UserProfile
+): Promise<Client> {
+  const db = requireClient();
+  const { data, error } = await db
+    .from('clients')
+    .update({
+      full_name: updates.fullName,
+      company: updates.company || null,
+      phone: updates.phone,
+      email: updates.email || null,
+      address: updates.address,
+      region: updates.region,
+      client_type: updates.clientType,
+      ninea: updates.ninea || null,
+    })
+    .eq('id', clientId)
+    .select('*')
+    .single();
+
+  if (error) throw new Error(error.message);
+  await recordAuditLog(
+    actor,
+    'CLIENT_UPDATED',
+    'Client',
+    clientId,
+    `Fiche client mise à jour : ${updates.fullName}${updates.company ? ` (${updates.company})` : ''}.`
+  );
+  return mapClient(data);
 }
 
 export async function createQuoteDb(
@@ -793,7 +890,14 @@ export async function createQuoteDb(
     .select('*')
     .single();
 
-  if (quoteErr) throw new Error(quoteErr.message);
+  if (quoteErr) {
+    if (quoteErr.code === '23505') {
+      throw new Error(
+        `Le numéro de devis ${input.quoteNumber} existe déjà en base. Veuillez rafraîchir et réessayer.`
+      );
+    }
+    throw new Error(quoteErr.message);
+  }
 
   const itemPayloads = input.items.map((it, idx) => ({
     quote_id: quoteRow.id,
@@ -824,6 +928,85 @@ export async function createQuoteDb(
     'Quote',
     mapped.id,
     `Création du devis ${mapped.quoteNumber} (${mapped.total.toLocaleString('fr-FR')} FCFA TTC).`
+  );
+  return mapped;
+}
+
+export async function updateQuoteDb(
+  quoteId: string,
+  updates: {
+    clientId: string;
+    projectTitle: string;
+    region: string;
+    taxRatePercent: number;
+    validityDays: number;
+    notes: string;
+    items: Array<{ description: string; quantity: number; unit: string; unitPrice: number }>;
+  },
+  clientsList: Client[],
+  actor: UserProfile
+): Promise<Quote> {
+  const db = requireClient();
+
+  const { data: currentRow, error: checkErr } = await db
+    .from('quotes')
+    .select('id, quote_number, status')
+    .eq('id', quoteId)
+    .single();
+
+  if (checkErr) throw new Error(checkErr.message);
+  if (currentRow.status === 'accepted' || currentRow.status === 'rejected') {
+    throw new Error(
+      `Le devis ${currentRow.quote_number} est au statut "${currentRow.status}" et ne peut plus être modifié.`
+    );
+  }
+
+  const { error: updateErr } = await db
+    .from('quotes')
+    .update({
+      client_id: updates.clientId,
+      project_title: updates.projectTitle,
+      region: updates.region,
+      tax_rate_percent: updates.taxRatePercent,
+      validity_days: updates.validityDays,
+      notes: updates.notes,
+    })
+    .eq('id', quoteId);
+
+  if (updateErr) throw new Error(updateErr.message);
+
+  const { error: delErr } = await db.from('quote_items').delete().eq('quote_id', quoteId);
+  if (delErr) throw new Error(delErr.message);
+
+  const itemPayloads = updates.items.map((it, idx) => ({
+    quote_id: quoteId,
+    description: it.description,
+    quantity: it.quantity,
+    unit: it.unit,
+    unit_price: it.unitPrice,
+    sort_order: idx,
+  }));
+
+  const { error: insErr } = await db.from('quote_items').insert(itemPayloads);
+  if (insErr) throw new Error(insErr.message);
+
+  const { data: fullQuote, error: fetchErr } = await db
+    .from('quotes')
+    .select('*, quote_items(*)')
+    .eq('id', quoteId)
+    .single();
+
+  if (fetchErr) throw new Error(fetchErr.message);
+
+  const clientsMap = new Map(clientsList.map((c) => [c.id, c]));
+  const mapped = mapQuote(fullQuote, clientsMap);
+
+  await recordAuditLog(
+    actor,
+    'QUOTE_UPDATED',
+    'Quote',
+    mapped.id,
+    `Modification du devis ${mapped.quoteNumber} (${mapped.items.length} lignes, ${mapped.total.toLocaleString('fr-FR')} FCFA TTC).`
   );
   return mapped;
 }

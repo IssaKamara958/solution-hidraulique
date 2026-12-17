@@ -10,7 +10,7 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
   tagline: "Ingénierie de l'eau, forages productifs et pompage solaire au Sénégal",
   directorName: 'Adama Touré',
   phone: '+221 77 470 97 18',
-  whatsapp: '+221774709718',
+  whatsapp: '+221776828441',
   email: 'issakamara958@gmail.com',
   addressDakar: 'Route des Almadies / Yoff, Dakar, Sénégal',
   addressThies: 'Quartier Som, Route de Dakar, Thiès, Sénégal',
